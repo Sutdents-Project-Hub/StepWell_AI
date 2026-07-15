@@ -40,6 +40,8 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 
 完整資料流見 [自架架構](docs/self-hosted-architecture.md)，框架比較見 [技術決策](docs/technology-decision.md)。
 
+`app/` 本身就是 Expo framework root；`api/` 是在新版固定 component root 規則前已建立的後端 `structure_exception`，本身也是 Fastify framework root。兩者的 `package.json` 都直接位於 component 根目錄，不改名為 `backend/`，也不得增加 project-name／framework-name wrapper。
+
 ## 最快啟動：Docker
 
 需求：Docker Engine 與 Docker Compose。

@@ -14,6 +14,12 @@
 - Deployment target：own VPS／Coolify Docker Compose
 - Deployment status：local deployment verified；production credentials pending
 
+## 結構與技術例外
+
+- `structure_exception`：`app/` 使用新版固定 component root；後端保留既有 `api/`，不改名為 `backend/`。現有 Docker Compose、Nginx、migration、品質指令與文件均以 `api/` 為準，不進行只為改名的搬移。
+- Framework root 證據：`app/package.json` 與 `api/package.json` 直接位於各 component 根目錄，沒有 project-name／framework-name wrapper，也沒有巢狀 `.git/`。
+- `technology_source`：`existing-project`。Expo SDK 57、Fastify、Node.js 22 與 npm 是已實作且通過專案品質流程的選型；公司基線只作未指定技術之新專案預設，不自動觸發遷移。
+
 ## 元件
 
 - `app`：Expo SDK 57／React Native／Expo Router，npm；品質指令為 lint、typecheck、build-web。

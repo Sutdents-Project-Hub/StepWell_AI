@@ -22,6 +22,8 @@
 - Compose services 使用 `web`、`api`、`postgres`，不設定 `container_name`；容器名稱由 Compose project 與 service role 產生。
 - `app/`：Expo SDK 57／React Native／Expo Router，負責 iOS、Android、Web。
 - `api/`：Fastify／Node.js 22／TypeScript／Zod，負責 API、規則引擎、量界智算與 PostgreSQL 存取。
+- `structure_exception`：`app/` 已符合固定 component root；後端保留既有 `api/`，不改名為 `backend/`。`app/package.json` 與 `api/package.json` 直接位於 component root，不得再建立 project-name 或 framework-name wrapper。
+- Expo、Fastify、Node.js 22 與 npm 是已實作選型；除非另行核准遷移，不為了套用公司新專案基線而更換 framework、runtime、package manager 或既有路徑。
 - 部署：使用根目錄 Docker Compose 部署到使用者自己的 VPS／Coolify；Web 公開，API 與 PostgreSQL 維持內部服務。
 - 資料庫：PostgreSQL 17；schema 由 `api/migrations/` 管理。
 - AI：量界智算 OpenAI-compatible API；模型 ID 由環境變數提供，不寫死、不把金鑰放入 App。
@@ -36,6 +38,18 @@
 - API／資料庫／刪除／部署相關變更需同步更新 README、`.env.example` 與 `docs/`。
 - 以可觀察結果驗證：App 執行 lint、typecheck、Web build；API 執行 test、build；部署變更執行 Compose config、image build、health 與核心 API smoke test。
 - 不聲稱未實際執行的測試、正式部署、外部 AI 呼叫或人工驗收已完成。
+
+## 變更分類與文件同步
+
+- 工作中新增或發現功能、需求、流程、既有行為變更、缺陷、測試結果或實作事實時，先分類為釐清、缺陷修正、已核准範圍調整、範圍變更或新能力。
+- 使用者當次明確要求即代表目前敘述方向已獲核准；一般範圍內實作與文件同步不需額外等待批准。只有結果會實質改變架構、權限／安全、保存資料、破壞性行為、外部服務／成本／授權、production／部署、醫療安全邊界或競賽驗收時才停止確認。
+- 實作前辨識受影響的權威文件，完成前在同一任務同步；文件同步是完成條件，不是之後再補的工作。
+- 產品定位、核心流程、範圍與驗收更新 `docs/product-spec.md`、`docs/project-overview.md`；專案分類、元件或部署狀態改變時同步 `docs/project-profile.md`。
+- 技術選型、元件／Docker 邊界、資料、安全或 AI 整合更新 `docs/technology-decision.md`、`docs/self-hosted-architecture.md`、`docs/data-and-storage.md`、`docs/security-and-privacy.md`、`docs/integrations.md` 及受影響的 `app/README.md`／`api/README.md`。
+- 啟動、品質指令、環境變數、Compose、Coolify、備份或 rollback 改變時，更新根 `README.md`、元件 README、`.env.example` 與 `docs/deployment.md` 中實際受影響的文件。
+- Demo、競賽主張、證據或限制改變時同步 `docs/competition.md`；不把規劃、假設或未執行結果寫成已實作或已驗證。
+- 優先更新既有權威文件，不為了形式新增空 Markdown。
+- 完成回報列出變更分類與同步文件；若沒有文件需要變更，說明文件仍與實作一致的具體理由。
 
 ## 資料與秘密
 
@@ -60,4 +74,4 @@
 
 ## 完成回報
 
-- 回報行為差異、關鍵檔案、實際驗證結果、未驗證的外部事項、剩餘風險與需要使用者提供的正式環境資料。
+- 回報變更分類、行為差異、關鍵檔案、實際驗證結果、同步文件、未驗證的外部事項、剩餘風險與需要使用者提供的正式環境資料；若沒有文件變更，說明理由。

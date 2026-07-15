@@ -4,6 +4,8 @@
 
 在自己的 VPS 以 Coolify 管理一套可重複部署的 StepWell：同一個公開 HTTPS 網域同時提供 Web 與 `/api`，PostgreSQL 和 Fastify 只存在內部 Docker network，量界智算金鑰只在後端。
 
+`app/` 是 Expo framework root；`api/` 是保留的既有後端路徑例外，也是 Fastify framework root。兩者 manifest 直接位於 component 根目錄；不為套用新專案固定 root 規則而把 `api/` 搬成 `backend/`，也不增加額外 wrapper。
+
 ```mermaid
 flowchart LR
     U["iOS／Android／Web 使用者"] -->|"HTTPS"| W["Nginx + Expo Web\n公開 service: web:80"]
