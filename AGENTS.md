@@ -21,11 +21,11 @@
 - Coolify services：`stepwell-ai-web`、`stepwell-ai-api`、`stepwell-ai-postgres`。
 - Compose services 使用 `web`、`api`、`postgres`，不設定 `container_name`；容器名稱由 Compose project 與 service role 產生。
 - `app/`：Expo SDK 57／React Native／Expo Router，負責 iOS、Android、Web。
-- `api/`：Fastify／Node.js 22／TypeScript／Zod，負責 API、規則引擎、量界智算與 PostgreSQL 存取。
-- `structure_exception`：`app/` 已符合固定 component root；後端保留既有 `api/`，不改名為 `backend/`。`app/package.json` 與 `api/package.json` 直接位於 component root，不得再建立 project-name 或 framework-name wrapper。
-- Expo、Fastify、Node.js 22 與 npm 是已實作選型；除非另行核准遷移，不為了套用公司新專案基線而更換 framework、runtime、package manager 或既有路徑。
+- `backend/`：Fastify／Node.js 22／TypeScript／Zod，負責 API、規則引擎、量界智算與 PostgreSQL 存取。
+- 專案結構採公司慣例的固定 component roots：`app/` 與 `backend/`。兩者的 `package.json` 直接位於 component root，不得再建立 project-name 或 framework-name wrapper。
+- Expo、Fastify、Node.js 22 與 npm 是已實作選型；除非另行核准遷移，不為了套用公司新專案基線而更換 framework、runtime 或 package manager。
 - 部署：使用根目錄 Docker Compose 部署到使用者自己的 VPS／Coolify；Web 公開，API 與 PostgreSQL 維持內部服務。
-- 資料庫：PostgreSQL 17；schema 由 `api/migrations/` 管理。
+- 資料庫：PostgreSQL 17；schema 由 `backend/migrations/` 管理。
 - AI：量界智算 OpenAI-compatible API；模型 ID 由環境變數提供，不寫死、不把金鑰放入 App。
 - 系統是生活習慣輔助工具，不提供診斷、治療、疾病預測或專業醫療替代。
 
@@ -45,7 +45,7 @@
 - 使用者當次明確要求即代表目前敘述方向已獲核准；一般範圍內實作與文件同步不需額外等待批准。只有結果會實質改變架構、權限／安全、保存資料、破壞性行為、外部服務／成本／授權、production／部署、醫療安全邊界或競賽驗收時才停止確認。
 - 實作前辨識受影響的權威文件，完成前在同一任務同步；文件同步是完成條件，不是之後再補的工作。
 - 產品定位、核心流程、範圍與驗收更新 `docs/product-spec.md`、`docs/project-overview.md`；專案分類、元件或部署狀態改變時同步 `docs/project-profile.md`。
-- 技術選型、元件／Docker 邊界、資料、安全或 AI 整合更新 `docs/technology-decision.md`、`docs/self-hosted-architecture.md`、`docs/data-and-storage.md`、`docs/security-and-privacy.md`、`docs/integrations.md` 及受影響的 `app/README.md`／`api/README.md`。
+- 技術選型、元件／Docker 邊界、資料、安全或 AI 整合更新 `docs/technology-decision.md`、`docs/self-hosted-architecture.md`、`docs/data-and-storage.md`、`docs/security-and-privacy.md`、`docs/integrations.md` 及受影響的 `app/README.md`／`backend/README.md`。
 - 啟動、品質指令、環境變數、Compose、Coolify、備份或 rollback 改變時，更新根 `README.md`、元件 README、`.env.example` 與 `docs/deployment.md` 中實際受影響的文件。
 - Demo、競賽主張、證據或限制改變時同步 `docs/competition.md`；不把規劃、假設或未執行結果寫成已實作或已驗證。
 - 優先更新既有權威文件，不為了形式新增空 Markdown。

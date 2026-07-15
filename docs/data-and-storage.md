@@ -2,7 +2,7 @@
 
 ## Schema
 
-migration 位於 `api/migrations/001_initial.sql`，由 API container 每次啟動時檢查並套用。
+migration 位於 `backend/migrations/001_initial.sql`，由 API container 每次啟動時檢查並套用。
 
 | Table | 主要欄位 | 用途 |
 |---|---|---|

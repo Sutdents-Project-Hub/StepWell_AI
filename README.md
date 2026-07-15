@@ -32,7 +32,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 | 元件 | 技術 | 部署責任 |
 |---|---|---|
 | `app/` | Expo SDK 57、React Native、Expo Router、TypeScript | 同一程式輸出 iOS、Android 與 Web；Web 由 Nginx 提供 |
-| `api/` | Fastify、Node.js 22、TypeScript、Zod、Vitest | REST API、規則建議、AI 編排與資料存取 |
+| `backend/` | Fastify、Node.js 22、TypeScript、Zod、Vitest | REST API、規則建議、AI 編排與資料存取 |
 | `postgres` | PostgreSQL 17 | 結構化使用者偏好、事件、建議與回應 |
 | `web` | Expo static export + Nginx | 靜態網站與 `/api` reverse proxy |
 | AI | 量界智算 OpenAI-compatible API | 影像結構化分析與支持性文案；模型 ID 由帳號設定 |
@@ -40,7 +40,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 
 完整資料流見 [自架架構](docs/self-hosted-architecture.md)，框架比較見 [技術決策](docs/technology-decision.md)。
 
-`app/` 本身就是 Expo framework root；`api/` 是在新版固定 component root 規則前已建立的後端 `structure_exception`，本身也是 Fastify framework root。兩者的 `package.json` 都直接位於 component 根目錄，不改名為 `backend/`，也不得增加 project-name／framework-name wrapper。
+本專案採固定 component roots：Expo 直接位於 `app/`，Fastify 直接位於 `backend/`。兩者的 `package.json` 都直接位於 component 根目錄，不增加 project-name、framework-name 或其他分類包層。
 
 ## 最快啟動：Docker
 
@@ -65,7 +65,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml down
 API 需要可用的 PostgreSQL。可只用 Docker 啟動資料庫，再分別啟動兩個 Node 專案。
 
 ```bash
-cd api
+cd backend
 cp .env.example .env
 npm ci
 npm run db:migrate
@@ -84,7 +84,7 @@ Expo Go 必須把 `EXPO_PUBLIC_API_BASE_URL` 改成電腦區網位址，例如 `
 ## 品質檢查
 
 ```bash
-cd api
+cd backend
 npm run check
 
 cd ../app

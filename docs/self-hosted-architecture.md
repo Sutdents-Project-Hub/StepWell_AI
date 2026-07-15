@@ -4,7 +4,7 @@
 
 在自己的 VPS 以 Coolify 管理一套可重複部署的 StepWell：同一個公開 HTTPS 網域同時提供 Web 與 `/api`，PostgreSQL 和 Fastify 只存在內部 Docker network，量界智算金鑰只在後端。
 
-`app/` 是 Expo framework root；`api/` 是保留的既有後端路徑例外，也是 Fastify framework root。兩者 manifest 直接位於 component 根目錄；不為套用新專案固定 root 規則而把 `api/` 搬成 `backend/`，也不增加額外 wrapper。
+`app/` 與 `backend/` 分別是 Expo 與 Fastify 的固定 component root。兩者 manifest 直接位於 component 根目錄，不增加 project-name、framework-name 或其他分類包層。
 
 ```mermaid
 flowchart LR
@@ -22,7 +22,7 @@ flowchart LR
 | Service | Image／來源 | 公開性 | 持久資料 | 健康檢查 |
 |---|---|---|---|---|
 | `web` | `app/Dockerfile`，Expo static export + Nginx | 唯一綁網域，port 80 | 無 | `GET /` |
-| `api` | `api/Dockerfile`，Node.js 22 | 僅 Compose network | 無 | `GET /api/health`，包含 DB 狀態 |
+| `api` | `backend/Dockerfile`，Node.js 22 | 僅 Compose network | 無 | `GET /api/health`，包含 DB 狀態 |
 | `postgres` | `postgres:17-alpine` | 不綁公開網域／port | `stepwell-postgres` volume | `pg_isready` |
 
 `api` 等待資料庫 healthy，啟動時先執行所有 migration；`web` 等待 API healthy。若量界智算未設定，API health 仍可為 healthy，但會清楚回報 `fallback`，因為核心紀錄與規則功能仍可使用。
@@ -36,7 +36,7 @@ flowchart LR
 
 ## PostgreSQL
 
-關聯表包含 `profiles`、`wellness_events`、`recommendations`、`recommendation_responses`。所有使用者資料以匿名 `user_id` 隔離並設 cascade delete；事件時間另有索引供七日查詢。migration 位於 `api/migrations/`，每次容器啟動只執行尚未套用的版本。
+關聯表包含 `profiles`、`wellness_events`、`recommendations`、`recommendation_responses`。所有使用者資料以匿名 `user_id` 隔離並設 cascade delete；事件時間另有索引供七日查詢。migration 位於 `backend/migrations/`，每次容器啟動只執行尚未套用的版本。
 
 不用在本階段加入 Redis、queue、object storage 或 Kubernetes：目前流量與同步工作不需要，會增加故障點。原始圖片不保存，因此也不需要圖片 bucket。
 

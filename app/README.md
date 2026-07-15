@@ -29,7 +29,7 @@ npm run build-web
 ## 元件邊界
 
 - App 負責表單、相機／圖片選擇、壓縮、AI 結果確認、本機通知與資料呈現。
-- App 只呼叫 `api/`，不直接連 PostgreSQL，也不持有量界智算密鑰。
+- App 只呼叫 `backend/`，不直接連 PostgreSQL，也不持有量界智算密鑰。
 - 匿名 installation id 保存在 AsyncStorage。這適合競賽 demo，不是正式登入。
 - AI 估算會顯示信心程度並允許人工更正；原始圖片不留在 StepWell server。
 - API 不可用時可進入明確標示的本機 demo，不會把 fallback 說成已同步資料。
