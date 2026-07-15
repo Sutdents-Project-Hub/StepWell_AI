@@ -6,6 +6,17 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 
 本 repository 已包含可運行的 App／Web、API、資料庫 migration、AI fallback、Docker Compose 與 Coolify 部署設定。系統是生活習慣輔助工具，不提供診斷、治療或疾病預測。
 
+## 命名對照
+
+| 用途 | 名稱 |
+|---|---|
+| GitHub repository／本機根資料夾 | `StepWell_AI` |
+| Project slug／Coolify project | `stepwell-ai` |
+| 本機 Docker Compose project | `stepwell_ai` |
+| Coolify services | `stepwell-ai-web`、`stepwell-ai-api`、`stepwell-ai-postgres` |
+
+主要 `docker-compose.yml` 明確設定 `name: stepwell_ai`；Compose services 使用 `web`、`api`、`postgres` 且不設定 `container_name`。
+
 ## 已完成的核心流程
 
 - Android、iOS、Web 共用的響應式介面與匿名裝置識別。
@@ -22,7 +33,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 |---|---|---|
 | `app/` | Expo SDK 57、React Native、Expo Router、TypeScript | 同一程式輸出 iOS、Android 與 Web；Web 由 Nginx 提供 |
 | `api/` | Fastify、Node.js 22、TypeScript、Zod、Vitest | REST API、規則建議、AI 編排與資料存取 |
-| `db` | PostgreSQL 17 | 結構化使用者偏好、事件、建議與回應 |
+| `postgres` | PostgreSQL 17 | 結構化使用者偏好、事件、建議與回應 |
 | `web` | Expo static export + Nginx | 靜態網站與 `/api` reverse proxy |
 | AI | 量界智算 OpenAI-compatible API | 影像結構化分析與支持性文案；模型 ID 由帳號設定 |
 | 部署 | Docker Compose + Coolify | VPS 上的建置、健康檢查、HTTPS、環境變數與備份 |
@@ -83,7 +94,7 @@ npm run build-web
 ## Coolify 部署
 
 1. 將 repository 接到 Coolify，建立 Docker Compose resource，指定根目錄 `docker-compose.yml`。
-2. 只把公開網域綁到 `web` service 的 port `80`；`api` 與 `db` 保持私有。
+2. 只把公開網域綁到 `web` service 的 port `80`；`api` 與 `postgres` 保持私有。
 3. 將根目錄 `.env.example` 的變數加入 Coolify。正式環境至少更換強密碼、設定 `CORS_ORIGIN=https://你的網域`，並填入量界智算金鑰與實際模型 ID。
 4. 部署後檢查 `https://你的網域/api/health`，再測試建立紀錄與七日摘要。
 5. 為 PostgreSQL volume 設定定期備份並實際演練還原。

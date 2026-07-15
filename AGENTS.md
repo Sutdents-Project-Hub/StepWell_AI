@@ -16,6 +16,10 @@
 ## 專案事實
 
 - 產品：StepWell AI 生活助手，中學生黑客松決賽用 AI 微習慣健康助手。
+- Repository／本機根資料夾：`StepWell_AI`；project slug／Coolify project：`stepwell-ai`。
+- 本機 Docker Compose project：`stepwell_ai`；主要 `docker-compose.yml` 必須明確設定頂層 `name: stepwell_ai`。
+- Coolify services：`stepwell-ai-web`、`stepwell-ai-api`、`stepwell-ai-postgres`。
+- Compose services 使用 `web`、`api`、`postgres`，不設定 `container_name`；容器名稱由 Compose project 與 service role 產生。
 - `app/`：Expo SDK 57／React Native／Expo Router，負責 iOS、Android、Web。
 - `api/`：Fastify／Node.js 22／TypeScript／Zod，負責 API、規則引擎、量界智算與 PostgreSQL 存取。
 - 部署：使用根目錄 Docker Compose 部署到使用者自己的 VPS／Coolify；Web 公開，API 與 PostgreSQL 維持內部服務。

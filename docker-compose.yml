@@ -1,7 +1,7 @@
-name: stepwell
+name: stepwell_ai
 
 services:
-  db:
+  postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -28,7 +28,7 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 3000
-      DB_HOST: db
+      DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${POSTGRES_DB:-stepwell}
       DB_USER: ${POSTGRES_USER:-stepwell}
@@ -44,7 +44,7 @@ services:
       AI_MAX_REQUESTS_PER_MINUTE: ${AI_MAX_REQUESTS_PER_MINUTE:-12}
       MIGRATIONS_DIR: /app/migrations
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
     expose:
       - "3000"

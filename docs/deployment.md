@@ -7,13 +7,21 @@
 - 量界智算 API key、文字模型 ID、視覺模型 ID。沒有 AI 設定也可先部署並驗證 fallback。
 - 一組至少 24 字元的隨機 PostgreSQL 密碼。
 
+## 命名契約
+
+- Repository／本機根資料夾：`StepWell_AI`
+- Project slug／Coolify project：`stepwell-ai`
+- 本機 Docker Compose project：`stepwell_ai`（`docker-compose.yml` 頂層 `name: stepwell_ai`）
+- Coolify services：`stepwell-ai-web`、`stepwell-ai-api`、`stepwell-ai-postgres`
+- Compose services：`web`、`api`、`postgres`；不設定 `container_name`
+
 ## 1. 建立 Coolify resource
 
 1. 在 Coolify 建立 Project／Environment。
 2. 新增 Resource，選擇 Docker Compose 並連接 repository。
 3. Compose path 指定 repository 根目錄的 `docker-compose.yml`。
 4. Coolify 會建置 `api`、`web`，並拉取 `postgres:17-alpine`。
-5. 只為 `web` service 的 port `80` 設定正式網域；不要為 `api` 或 `db` 建公開 domain。
+5. 只為 `web` service 的 port `80` 設定正式網域；不要為 `api` 或 `postgres` 建公開 domain。
 
 ## 2. 設定環境變數
 
@@ -41,7 +49,7 @@ Compose 會把 PostgreSQL 帳密以分離的 `DB_*` 變數交給 API，因此密
 
 依序檢查：
 
-1. Coolify 顯示 `db`、`api`、`web` 均 healthy。
+1. Coolify 顯示 `postgres`、`api`、`web` 均 healthy。
 2. `GET https://你的網域/api/health` 回 `status: ok`、`database: connected`。
 3. AI 有設定時 health 回 `configured`；未設定時應明確回 `fallback`。
 4. Web 能載入、重整子流程不出現 Nginx 404。

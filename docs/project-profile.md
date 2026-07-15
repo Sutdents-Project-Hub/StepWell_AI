@@ -5,6 +5,9 @@
 - Project name：StepWell AI 生活助手
 - Repository：`StepWell_AI`
 - Slug：`stepwell-ai`
+- Local Docker Compose project：`stepwell_ai`
+- Coolify project：`stepwell-ai`
+- Coolify services：`stepwell-ai-web`、`stepwell-ai-api`、`stepwell-ai-postgres`
 - Stage：`competition`
 - Product type：`hybrid`
 - Bootstrap mode：`executable`
@@ -15,7 +18,7 @@
 
 - `app`：Expo SDK 57／React Native／Expo Router，npm；品質指令為 lint、typecheck、build-web。
 - `api`：Fastify／Node.js 22／TypeScript／Zod，npm；品質指令為 test、build、check。
-- `db`：PostgreSQL 17；migration 位於 `api/migrations/`。
+- `postgres`：PostgreSQL 17；migration 位於 `api/migrations/`。
 - `web`：Nginx 提供 Expo static export，並把 `/api` reverse proxy 到 Fastify。
 - `ai`：量界智算 OpenAI-compatible API；所有模型與秘密由 server environment 設定。
 

@@ -5,6 +5,6 @@ services:
   web:
     ports:
       - "8080:80"
-  db:
+  postgres:
     ports:
       - "5433:5432"

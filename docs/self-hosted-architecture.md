@@ -21,7 +21,7 @@ flowchart LR
 |---|---|---|---|---|
 | `web` | `app/Dockerfile`，Expo static export + Nginx | 唯一綁網域，port 80 | 無 | `GET /` |
 | `api` | `api/Dockerfile`，Node.js 22 | 僅 Compose network | 無 | `GET /api/health`，包含 DB 狀態 |
-| `db` | `postgres:17-alpine` | 不綁公開網域／port | `stepwell-postgres` volume | `pg_isready` |
+| `postgres` | `postgres:17-alpine` | 不綁公開網域／port | `stepwell-postgres` volume | `pg_isready` |
 
 `api` 等待資料庫 healthy，啟動時先執行所有 migration；`web` 等待 API healthy。若量界智算未設定，API health 仍可為 healthy，但會清楚回報 `fallback`，因為核心紀錄與規則功能仍可使用。
 
