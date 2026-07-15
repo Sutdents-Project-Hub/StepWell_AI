@@ -2,53 +2,45 @@
 
 ## 專案摘要
 
-為學生與久坐族提供跨 App 與 Web 的 AI 微習慣健康助手，整合飲食、飲水、久坐、睡眠與心情紀錄，產生一個可執行的小步驟與可解釋趨勢。
+StepWell 是給學生與久坐族的 AI 微習慣助手。它整合飲水、飲品、久坐、睡眠與心情紀錄，從近期資料選出一個現在能完成的行動，並依「完成／稍後／降低目標」調整後續體驗。
 
-## 本階段目標
+## 決賽目標
 
-- 階段：競賽／展示
-- 使用對象、核心問題與可觀察成果需在開發前確認。
+以可重複操作的真實系統展示「紀錄 → 圖片 AI／人工確認 → PostgreSQL → 一個微行動 → 彈性回應 → 七日摘要」閉環。主辦方 Azure 已停止可用後，部署改為自己的 VPS／Coolify，AI 改用量界智算；產品問題與核心閉環不變。
 
-## 範圍
+## In scope
 
-- iOS、Android 與 Web 共用的響應式操作介面
-- 飲食、飲水、久坐、睡眠與心情的低摩擦紀錄
-- 照片輔助的飲品與容器水量辨識，並要求使用者確認
-- 以最近行為資料選出一個微行動的 AI 建議引擎
-- 依回應時間、忽略次數與課表時段調整提醒
-- 週趨勢、行為關聯與正向進度摘要
-- Azure 雲端 API、資料儲存、AI 推論與可觀測性概念驗證
-- 每一項功能需有可展示或可測試的完成條件。
+- Expo Android、iOS、Web 共用前端與響應式操作。
+- 匿名 demo profile、飲水目標、容器容量、安靜時段與語氣。
+- 飲水、飲品、睡眠、心情、久坐五類低摩擦紀錄。
+- 圖片 AI 的飲品／容器／液面比例、信心值、人工更正與 fallback。
+- Fastify API、PostgreSQL migration、規則引擎與七日統計。
+- 三種建議回應、本機「10 分鐘後」通知與忽略後降壓語氣。
+- Docker Compose、Coolify health check、persistent volume 與部署文件。
+- AI 失效、API 離線與 demo reset 的可重複備案。
 
-## 非本階段範圍
+## Out of scope
 
-- 115 年 7 月 26 日決賽前優先完成可重複展示的核心閉環
-- 作品必須使用主辦單位提供的 Azure 平台資源完成概念驗證
-- 系統不得提供診斷、治療、血糖預測或醫療替代建議
-- AI 影像辨識與健康建議皆需顯示不確定性並由使用者確認
-- 競賽展示只使用合成或團隊自行建立且可公開的測試資料
-- 不得提交 Azure 金鑰、真實 env、學生個資、健康紀錄或原始對話
-- 新增 Azure 服務必須能直接改善核心流程、決賽證據或可靠性
-- 未確認的帳號、付款、個資、正式營運、production 資料與外部服務不因構想而自動納入。
-- 未被真實需求使用的元件、共用套件與基礎設施不先建立。
+- 醫療診斷、疾病／血糖預測、治療建議或醫療替代。
+- 精準營養、熱量／糖量辨識、完整食物資料庫與保存原始照片。
+- 正式商用登入、家長同意、跨裝置帳號同步、App Store 正式發布。
+- 遠端推播、穿戴裝置、朋友排行榜、學校管理後台。
+- Redis、queue、Kubernetes、資料湖或與核心閉環無關的服務堆疊。
 
-## 驗收方式
+## 可觀察驗收
 
-- 以主要使用流程、錯誤情境、資料結果與實際執行的品質指令驗收。
-- 無法自動驗證的項目需記錄人工步驟、預期結果與限制。
+- App lint、typecheck、Web build 成功；API test 與 TypeScript build 成功。
+- Docker Compose 能建置並依 `db → api → web` health 順序啟動。
+- `GET /api/health` 確認 PostgreSQL 可用，並顯示 AI configured／fallback。
+- 手動飲水紀錄能快速完成，重新整理後仍從 PostgreSQL 讀回。
+- 圖片 endpoint 回傳 schema-valid 結果；低信心或 AI 不可用時要求人工輸入。
+- 規則對固定 fixture 選出預期 action，AI 不能替換 action id 或數字。
+- 三種 response 均被保存；native 選稍後可建立本機通知。
+- 七日摘要可由 fixture 重算，樣本不足不創造假關聯。
+- 原始圖片不寫資料庫或檔案，server error 不洩漏 secret。
 
-## 未決定事項
+## 已確認限制
 
-- 主辦方 Azure subscription 實際可建立的 Microsoft Foundry 模型與區域需登入後驗證
-- Cosmos DB 是否可啟用 lifetime free tier，否則採 serverless account
-- 正式 App Store 或 TestFlight 散布所需的 Apple Developer 身分尚未確認
-- Microsoft Entra External ID 與 Azure Notification Hubs 是否在決賽後納入正式帳號與遠端推播
-
-## 假設
-
-- 以 Expo universal app 取代兩套獨立 App 與 Web 前端
-- 團隊可共同維護 TypeScript，並以 npm 作為兩個元件的套件管理器
-- 決賽 MVP 先使用匿名裝置識別與本機通知，帳號同步和遠端推播列入下一階段
-- Azure Functions 使用 Node.js 22 與 v4 programming model
-- Azure AI 主要採 Microsoft Foundry 中支援圖片輸入與結構化輸出的模型
-- 若指定模型或區域不可用，改用手動確認加規則引擎，仍保留真實 Azure Functions 與資料庫流程
+- 目前匿名 userId 沒有正式身份驗證，只能視為競賽／受限 demo。
+- 量界智算的正式模型名稱、圖片支援與額度需用使用者帳號驗證。
+- repository 已完成可部署產物，但 VPS、Coolify、DNS 與正式 AI 呼叫需外部憑證才能實際完成。

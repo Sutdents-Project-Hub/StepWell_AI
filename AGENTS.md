@@ -1,99 +1,59 @@
 # AGENTS.md
 
-## 適用範圍與優先順序
+## 預設工作方式
 
-- 本檔適用於整個 `StepWell AI 生活助手` repository；子目錄若有更具體的 `AGENTS.md`，只在該範圍內補充本檔。
-- 依序遵守使用者當次指示、本檔、根目錄 `README.md`、`docs/` 與元件 README；內容衝突時先停止並確認。
-- 目前階段：競賽／展示。部署狀態：已規劃，平台尚未確認。
-- Git repository 名稱：`StepWell_AI`。全新專案的初始 branch 為 `main`。
+- 除非使用者明確只要求分析、討論或先提供計畫，否則先檢查既有脈絡，做合理假設並直接完成實作、驗證與必要的視覺檢查。
+- 不為可逆、低風險或可從專案判斷的細節逐項詢問。只有缺少資訊會明顯改變成果、操作不可逆、涉及外部發布／付費／帳號／敏感資料，或已無法安全繼續時才詢問。
+- 規劃留在內部推理或簡短進度訊息。未經要求不建立只供流程審閱的 spec、plan 或 todo 文件。
+- 不因通用 skill、plugin 或工作流要求停下等待批准；使用者明確說「可以」、「好」、「直接做」即沿目前方向完成。
 
-- Project slug：`stepwell-ai`
-- 產品型態：`hybrid`
-- Bootstrap 模式：`executable`
+## Superpowers 嚴格手動啟用
 
-### 已確認功能領域
+- 預設不得載入、呼叫或遵循任何 Superpowers skill。
+- 只有使用者訊息明確包含 `[@superpowers](plugin://superpowers@openai-curated-remote)` 時，才可在該次工作及直接延續範圍內使用。
+- 工作完成、需求切換或新 task 後自動恢復停用。
 
-- iOS、Android 與 Web 共用的響應式操作介面
-- 飲食、飲水、久坐、睡眠與心情的低摩擦紀錄
-- 照片輔助的飲品與容器水量辨識，並要求使用者確認
-- 以最近行為資料選出一個微行動的 AI 建議引擎
-- 依回應時間、忽略次數與課表時段調整提醒
-- 週趨勢、行為關聯與正向進度摘要
-- Azure 雲端 API、資料儲存、AI 推論與可觀測性概念驗證
+## 專案事實
 
-### 專案限制
+- 產品：StepWell AI 生活助手，中學生黑客松決賽用 AI 微習慣健康助手。
+- `app/`：Expo SDK 57／React Native／Expo Router，負責 iOS、Android、Web。
+- `api/`：Fastify／Node.js 22／TypeScript／Zod，負責 API、規則引擎、量界智算與 PostgreSQL 存取。
+- 部署：使用根目錄 Docker Compose 部署到使用者自己的 VPS／Coolify；Web 公開，API 與 PostgreSQL 維持內部服務。
+- 資料庫：PostgreSQL 17；schema 由 `api/migrations/` 管理。
+- AI：量界智算 OpenAI-compatible API；模型 ID 由環境變數提供，不寫死、不把金鑰放入 App。
+- 系統是生活習慣輔助工具，不提供診斷、治療、疾病預測或專業醫療替代。
 
-- 115 年 7 月 26 日決賽前優先完成可重複展示的核心閉環
-- 作品必須使用主辦單位提供的 Azure 平台資源完成概念驗證
-- 系統不得提供診斷、治療、血糖預測或醫療替代建議
-- AI 影像辨識與健康建議皆需顯示不確定性並由使用者確認
-- 競賽展示只使用合成或團隊自行建立且可公開的測試資料
-- 不得提交 Azure 金鑰、真實 env、學生個資、健康紀錄或原始對話
-- 新增 Azure 服務必須能直接改善核心流程、決賽證據或可靠性
+## 實作與驗證
 
+- 修改前讀根 README、相關文件、manifest、設定與實際程式碼。
+- 保持 App、API、資料庫、AI 與部署責任分離；不把 server secret 放進 `EXPO_PUBLIC_*`。
+- 圖片只作單次 AI 輸入，不持久保存；低信心或 AI 失敗時要求人工確認。
+- 規則引擎先選安全 action，模型只做結構化分析與支持性表達；外部 AI 必須有 timeout、schema 驗證與 fallback。
+- API／資料庫／刪除／部署相關變更需同步更新 README、`.env.example` 與 `docs/`。
+- 以可觀察結果驗證：App 執行 lint、typecheck、Web build；API 執行 test、build；部署變更執行 Compose config、image build、health 與核心 API smoke test。
+- 不聲稱未實際執行的測試、正式部署、外部 AI 呼叫或人工驗收已完成。
 
-## 專案事實與邊界
+## 資料與秘密
 
-為學生與久坐族提供跨 App 與 Web 的 AI 微習慣健康助手，整合飲食、飲水、久坐、睡眠與心情紀錄，產生一個可執行的小步驟與可解釋趨勢。
+- 真實 API key、token、password、private key、cookie、憑證、Webhook URL、production `.env`、個資與未公開資料不得寫入程式、文件、log、commit 或範例。
+- `.env.example` 只保留變數名稱與安全 placeholder；真值放在被忽略的本機 `.env` 或 Coolify environment。
+- 合約、協議、報價、法務／商業文件、客戶或學生個資預設不提交。
+- 競賽展示只使用合成資料與團隊可公開的測試圖片。
 
-- `app`：行動應用程式；依 `Expo SDK 57 / React Native` 的官方慣例維護，不可把其他元件的秘密或責任移入此處。
-- `api`：後端／API；依 `Azure Functions v4 TypeScript` 的官方慣例維護，不可把其他元件的秘密或責任移入此處。
+## Git 提交與推送安全
 
-- Repository 與新專案根目錄名稱維持 `StepWell_AI`；技術資源優先使用 `stepwell-ai` 或平台既有慣例。
-- 新 component id、路徑與一般文件名使用簡短且能表達責任的 lowercase kebab-case；程式碼內命名遵守各 framework 慣例。
-- 保留現有且可工作的專案結構與框架慣例；新增元件時才選擇清楚、簡短、符合責任的路徑。
-- 不因範本而重新命名既有資料夾，不建立未使用的 `app/`、`web/`、`backend/`、`docs/` 或部署資源。
-- 不把不同執行環境、依賴或部署生命週期硬塞進同一元件；需要共用程式碼時，先確認至少有兩個真實使用者。
-- Scaffold 只代表已核准的結構與技術意圖；只有官方 initializer 產生的實際 manifest、lockfile 與必要品質 script 通過檢查後，才能稱為 executable skeleton。
-
-## 工作方式
-
-- 修改前先讀根 README、相關文件、manifest、設定與實際程式碼；不得只依資料夾名稱猜測。
-- 小型文案或單點修正可直接處理；一般功能先說明假設、範圍與驗證；登入、權限、個資、資料庫、刪除、AI 外部服務、部署或跨元件變更先提出計畫與成功標準。
-- 只做完成任務所需的最小一致修改；不要混入無關重構、格式化、重新命名、移檔或依賴升級。
-- 發現不在範圍內的問題時記錄並回報，不要順手修。
-- 以可觀察結果驗證：優先執行現有的 lint、typecheck、test、build 或實際操作；無法執行時明確回報原因與剩餘風險。
-- 不得聲稱未實際執行的測試、部署、外部操作或人工驗收已完成。
-
-## README 與文件同步
-
-- `README.md` 是專案入口，內容只記錄已確認的目標、功能、結構、技術、啟動、測試、環境變數名稱、部署狀態與文件連結。
-- 未驗證的指令、port、URL、帳號、部署值或 healthcheck 必須標示為尚未驗證，不得猜測。
-- 功能、架構、依賴、指令、環境變數、資料、部署或限制改變時，同步更新根 README、相關元件 README 與 `docs/`。
-- 競賽專案若有 `docs/competition.md`，同步維護問題、對象、展示流程、證據來源、限制與提交清單。
-
-## 資料、秘密與授權
-
-- 真實 API key、token、secret、password、private key、cookie、憑證、Webhook URL、production `.env`、個資與未公開資料不得寫入程式、文件、log、commit 或範例。
-- `.env.example` 只保留變數名稱與安全 placeholder；前端或 App 可見的設定不得被當成秘密，敏感操作必須由可信任後端或平台執行。
-- 合約、協議、報價、法務／商業文件、客戶或學生個資預設不提交；若專案確實需要公開的競賽文件，先逐檔確認內容與授權。
-- 使用資料集、模型、圖片、字型、套件或程式碼前確認來源、授權與競賽規則；README 記錄必要 attribution，不自行選擇 LICENSE。
-
-## Git、Commit 與 Pull Request
-
-- 全新專案初始化的固定例外是：執行 `git init -b main`，安全掃描通過後只 stage 初始化產物，並建立 `chore(init): 初始化學生專案結構`。既有 Git repository 不適用此例外。
-- 除上述固定初始 commit 外，只有使用者明確要求時才可 commit、push、建立 PR、merge、release 或部署；各項授權彼此獨立。
-- 每次 branch、commit、merge、push 或 PR 前，先執行 `git status --short --branch`、`git branch --show-current` 與 `git remote -v`，確認目前分支、working tree、變更範圍、remote 與本次授權。
-- **未設定 remote**：只執行本機 branch、commit 與 merge；不得虛構 push 或 PR，也不得自行建立 remote 或 GitHub repository。
-- **已設定 remote**：遵守遠端保護規則；GitHub 團隊專案預設推送任務 branch、建立 Pull Request、完成檢查後 squash merge，再同步本機 `main`，不得直接 push `main`。
-- 使用者只要求 `commit` 時，只提交目前任務中可獨立理解的 checkpoint，並**維持在目前分支**；不得 merge、刪除 branch、push、建立 PR、release 或 deployment。
-- 使用者要求**合併進 `main`**時，視為目前任務收尾；安全檢查後可提交同一任務必要且範圍清楚的剩餘變更，再安全合併並驗證 `main`。若混有無關或不明變更，停止並詢問。
-- 「合併進 `main` 並 push」可授權必要 commit、merge 與遠端同步，但**不代表已授權部署**或 release；仍須依 remote 模式使用既有安全流程。
-- 合併成功、`main` 驗證通過，且任務 branch 已完整合併、沒有獨有 commit 或待續工作時，才使用 `git branch -d <branch>`；**不得使用 `git branch -D`**。Conflict、驗證失敗、dirty worktree 或任務未完成時保留 branch。
-- 成功關閉後回到 `main`；**下一個獨立任務**從最新 `main` 建立新 branch，不混入已完成任務。
-- commit 採 Conventional Commits：`<type>(<scope>): <繁體中文描述>`；`type`／`scope` 維持英文，Commit subject 描述與 Commit body 預設使用繁體中文，一次提交只包含一個可理解、可回滾的目的。
-- Pull Request title 使用 `<type>(<scope>): <繁體中文描述>`，Pull Request 內文使用繁體中文並記錄目的、範圍、驗證、文件同步、風險、資料／環境、部署與 rollback 影響。
-- 建議類型：`feat`、`fix`、`docs`、`chore`、`refactor`、`test`、`build`、`ci`、`style`、`perf`、`revert`。
-- 提交前必須檢查 staged、unstaged、untracked 與 diff，排除秘密、`.env`、憑證、個資、內部文件、合約、報價與其他不應提交內容。
-- 發現敏感內容時不得 commit 或 push：先 unstage、更新 `.gitignore`、改用 `.env.example`／placeholder；疑似外洩的憑證需提醒輪替。不確定檔案性質時先詢問。
-- 只 stage 明確路徑，不使用 `git add .`；不得直接 push 到 `main`，團隊專案以短期 branch、PR 與通過的檢查交接。
+- 只有使用者明確要求時才可 commit、push、建立 PR、merge、release 或部署；各項授權彼此獨立。
+- 在 commit／push 前檢查 staged、unstaged、untracked 與 diff，排除 API key、token、secret、password、private key、`.env`、憑證、個資、客戶資料、內部文件、合約、協議、報價與法務／商業文件。
+- 發現敏感內容時不得提交或推送：先從 staging 移除、更新 `.gitignore`，改用 `.env.example` 或 placeholder；已暴露金鑰需提醒輪替。
+- 不確定檔案性質時先詢問使用者。
+- 不使用 `git add .`；只 stage 明確路徑。不得自行建立 remote 或直接 push `main`。
 
 ## 部署與交接
 
-- 部署不是初始化的一部分；未經明確要求，不建立 Coolify／雲端資源、資料庫、DNS、bucket、secret、release 或 production 連線。
-- 有 `docs/deployment.md` 時以其為部署依據；設定尚未驗證時保持「尚未驗證」，不得複製其他專案的 port、domain、Docker 或 healthcheck。
-- 交接給學生前，確認 README 能說明目前能做什麼、如何啟動與驗證、已知限制、環境變數來源、部署狀態及下一步。
+- 外部正式部署需要使用者的 VPS／Coolify／DNS 權限與量界智算實際金鑰／模型 ID；未取得時只完成可部署產物與本機驗證。
+- 部署以 `docs/deployment.md` 為準。只把網域綁到 `web:80`，不公開 PostgreSQL port；正式 `CORS_ORIGIN` 不使用 `*`。
+- 每次正式部署後檢查 `/api/health`、核心資料寫讀、AI fallback、備份與回滾方式。
 
 ## 完成回報
 
-- 回報變更檔案、行為差異、實際執行的驗證與結果、未驗證事項、剩餘風險及需要人工決定的項目。
+- 回報行為差異、關鍵檔案、實際驗證結果、未驗證的外部事項、剩餘風險與需要使用者提供的正式環境資料。

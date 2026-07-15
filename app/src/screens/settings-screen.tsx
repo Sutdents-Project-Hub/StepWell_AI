@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { ActionButton, ChoicePill, Eyebrow, StatusBadge, Surface } from '@/components/ui';
+import { Brand } from '@/constants/theme';
+import { useStepWell } from '@/context/stepwell-context';
+import type { Profile } from '@/lib/types';
+
+export function SettingsScreen() {
+  const { data, busy, saveProfile, resetDemo, deleteMyData } = useStepWell();
+  const { width } = useWindowDimensions();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [displayName, setDisplayName] = useState(data?.profile.displayName ?? '同學');
+  const [goal, setGoal] = useState(String(data?.profile.waterGoalMl ?? 2000));
+  const [capacity, setCapacity] = useState(data?.profile.bottleCapacityMl ?? 600);
+  const [quietStart, setQuietStart] = useState(data?.profile.quietStart ?? '08:00');
+  const [quietEnd, setQuietEnd] = useState(data?.profile.quietEnd ?? '16:00');
+  const [tone, setTone] = useState<Profile['tone']>(data?.profile.tone ?? 'gentle');
+  if (!data) return null;
+  const desktop = width >= 900;
+
+  const save = async () => {
+    const parsedGoal = Number(goal);
+    await saveProfile({
+      displayName: displayName.trim() || '同學',
+      waterGoalMl: Number.isFinite(parsedGoal) ? Math.max(500, Math.min(5000, parsedGoal)) : 2000,
+      bottleCapacityMl: capacity,
+      quietStart,
+      quietEnd,
+      tone,
+    });
+  };
+
+  return (
+    <View style={styles.page}>
+      <View style={styles.heading}>
+        <Eyebrow>Make it fit your day</Eyebrow>
+        <Text accessibilityRole="header" style={styles.title}>提醒應該配合你，不是打斷你</Text>
+        <Text style={styles.subtitle}>調整常用容器、安靜時段與語氣。StepWell 只蒐集完成核心功能需要的資料。</Text>
+      </View>
+
+      <View style={[styles.layout, desktop && styles.layoutDesktop]}>
+        <View style={styles.mainColumn}>
+          <Surface style={styles.card}>
+            <View style={styles.cardHeading}>
+              <View>
+                <Eyebrow>Profile</Eyebrow>
+                <Text style={styles.cardTitle}>基本偏好</Text>
+              </View>
+              <StatusBadge tone="neutral">匿名裝置識別</StatusBadge>
+            </View>
+            <LabeledInput label="顯示名稱" value={displayName} onChangeText={setDisplayName} maxLength={30} />
+            <LabeledInput
+              label="每日飲水目標（ml）"
+              value={goal}
+              onChangeText={setGoal}
+              keyboardType="number-pad"
+              helper="建議依個人情況調整；這不是醫療建議。"
+            />
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>常用容器</Text>
+              <View accessibilityRole="radiogroup" style={styles.optionWrap}>
+                {[350, 500, 600, 750, 1000].map((item) => (
+                  <ChoicePill key={item} label={`${item} ml`} selected={capacity === item} onPress={() => setCapacity(item)} />
+                ))}
+              </View>
+            </View>
+          </Surface>
+
+          <Surface style={styles.card}>
+            <View>
+              <Eyebrow>Quiet hours</Eyebrow>
+              <Text style={styles.cardTitle}>上課與安靜時段</Text>
+            </View>
+            <View style={styles.twoFields}>
+              <LabeledInput label="開始" value={quietStart} onChangeText={setQuietStart} placeholder="08:00" style={styles.fieldGrow} />
+              <LabeledInput label="結束" value={quietEnd} onChangeText={setQuietEnd} placeholder="16:00" style={styles.fieldGrow} />
+            </View>
+            <Text style={styles.helper}>使用 24 小時格式。MVP 會讓本機通知避開這段時間。</Text>
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>提醒語氣</Text>
+              <View accessibilityRole="radiogroup" style={styles.optionWrap}>
+                {[
+                  ['gentle', '溫和陪伴'],
+                  ['energetic', '有精神'],
+                  ['concise', '簡短直接'],
+                ].map(([id, label]) => (
+                  <ChoicePill key={id} label={label} selected={tone === id} onPress={() => setTone(id as Profile['tone'])} />
+                ))}
+              </View>
+            </View>
+            <ActionButton label="儲存偏好" loading={busy} onPress={() => void save()} />
+          </Surface>
+        </View>
+
+        <View style={styles.sideColumn}>
+          <Surface style={styles.privacyCard}>
+            <View style={styles.privacyMark}><Text style={styles.privacyMarkText}>隱</Text></View>
+            <Eyebrow>Privacy by default</Eyebrow>
+            <Text style={styles.cardTitle}>照片不進資料庫</Text>
+            <Text style={styles.body}>照片只在單次 AI 分析請求中使用；儲存的是你確認後的類別、容量與比例。</Text>
+            <View style={styles.ruleList}>
+              {['不要求姓名、學校或精確位置', '量界 API 金鑰只存在後端', '可隨時刪除這個裝置的資料'].map((item) => (
+                <View key={item} style={styles.ruleRow}>
+                  <View style={styles.ruleDot} />
+                  <Text style={styles.ruleText}>{item}</Text>
+                </View>
+              ))}
+            </View>
+          </Surface>
+
+          <Surface style={styles.demoCard}>
+            <Eyebrow>Demo controls</Eyebrow>
+            <Text style={styles.cardTitle}>決賽示範資料</Text>
+            <Text style={styles.body}>重新建立七日合成紀錄，不會使用真實學生資料。</Text>
+            <ActionButton label="重建示範資料" kind="secondary" disabled={busy} onPress={() => void resetDemo()} />
+          </Surface>
+
+          <Surface style={styles.dangerCard}>
+            <Eyebrow>Data control</Eyebrow>
+            <Text style={styles.cardTitle}>刪除我的資料</Text>
+            <Text style={styles.body}>會刪除這個匿名識別下的 profile、紀錄與建議回應，並產生新的裝置識別。</Text>
+            {confirmDelete ? (
+              <View style={styles.confirmBox}>
+                <Text accessibilityRole="alert" style={styles.confirmText}>此動作無法復原。確定要刪除嗎？</Text>
+                <View style={styles.confirmButtons}>
+                  <ActionButton label="取消" kind="quiet" onPress={() => setConfirmDelete(false)} style={styles.fieldGrow} />
+                  <ActionButton label="確定刪除" kind="danger" loading={busy} onPress={() => void deleteMyData()} style={styles.fieldGrow} />
+                </View>
+              </View>
+            ) : (
+              <ActionButton label="刪除資料…" kind="danger" onPress={() => setConfirmDelete(true)} />
+            )}
+          </Surface>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function LabeledInput({
+  label,
+  helper,
+  style,
+  ...props
+}: Omit<React.ComponentProps<typeof TextInput>, 'style'> & {
+  label: string;
+  helper?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[styles.fieldGroup, style]}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor="#8A9A9E"
+        {...props}
+        style={styles.input}
+      />
+      {helper && <Text style={styles.helper}>{helper}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { gap: 22 },
+  heading: { gap: 7 },
+  title: { color: Brand.ink, fontSize: 34, lineHeight: 41, fontWeight: '900', letterSpacing: -1.1 },
+  subtitle: { color: '#5E757B', fontSize: 15, lineHeight: 23 },
+  layout: { gap: 16 },
+  layoutDesktop: { flexDirection: 'row', alignItems: 'flex-start' },
+  mainColumn: { flex: 1.2, gap: 16 },
+  sideColumn: { flex: 0.8, gap: 16 },
+  card: { gap: 18 },
+  cardHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
+  cardTitle: { color: Brand.ink, fontSize: 21, lineHeight: 28, fontWeight: '900', marginTop: 4 },
+  fieldGroup: { gap: 7 },
+  fieldLabel: { color: Brand.ink, fontSize: 13, fontWeight: '900' },
+  input: { minHeight: 49, borderWidth: 1, borderColor: Brand.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: '#FBFDFC', color: Brand.ink, fontSize: 15 },
+  helper: { color: '#778B90', fontSize: 11, lineHeight: 17 },
+  optionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  twoFields: { flexDirection: 'row', gap: 12 },
+  fieldGrow: { flex: 1 },
+  privacyCard: { gap: 12, backgroundColor: '#EAF8F2' },
+  privacyMark: { width: 46, height: 46, borderRadius: 16, backgroundColor: Brand.greenDark, alignItems: 'center', justifyContent: 'center' },
+  privacyMarkText: { color: Brand.white, fontWeight: '900', fontSize: 17 },
+  body: { color: '#5D7479', fontSize: 13, lineHeight: 20 },
+  ruleList: { gap: 9, marginTop: 2 },
+  ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  ruleDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: Brand.green, marginTop: 6 },
+  ruleText: { flex: 1, color: Brand.ink, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  demoCard: { gap: 12 },
+  dangerCard: { gap: 12, borderColor: '#EACFD0' },
+  confirmBox: { gap: 10, padding: 12, borderRadius: 14, backgroundColor: '#FFF3F3' },
+  confirmText: { color: Brand.danger, fontSize: 12, lineHeight: 18, fontWeight: '800' },
+  confirmButtons: { flexDirection: 'row', gap: 9 },
+});

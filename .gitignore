@@ -10,11 +10,20 @@
 credentials/
 secrets/
 private/
+data/private/
+local.settings.json
+*.publishsettings
+.azure/
+.func/
+.firecrawl/
+output/
+.playwright-cli/
 
 # Sensitive business or legal material
 contracts/
 legal/
 quotations/
+agreements/
 
 # Dependencies, build, and local tools
 node_modules/
@@ -24,6 +33,10 @@ venv/
 dist/
 build/
 coverage/
+.expo/
+web-build/
+.turbo/
+.docker/
 .DS_Store
 *.log
 

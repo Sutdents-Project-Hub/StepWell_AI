@@ -1,32 +1,44 @@
-# api 元件
+# StepWell Fastify API
 
-## 元件責任
+Node.js 22、Fastify、TypeScript、PostgreSQL 與 Zod 後端，負責輸入驗證、事件保存、七日統計、規則建議、量界智算編排與安全 fallback。
 
-- 類型：後端／API
-- 專案：StepWell AI 生活助手
-- 本元件只負責與其執行環境及部署生命週期一致的功能。
+## 指令
 
-## 技術證據
+```bash
+npm ci
+npm run db:migrate
+npm run dev
+npm run test
+npm run build
+npm run check
+npm run start
+```
 
-- 技術：Azure Functions v4 TypeScript
-- Framework：Azure Functions v4 TypeScript
-- Package manager：npm
-- Manifest／入口：`package.json`、`package-lock.json`
+`npm run check` 會依序執行測試與 TypeScript build。開發伺服器預設為 `http://localhost:3000`。
 
-## 本機開發
+## API
 
-Framework 與 package-manager 基本證據已通過初始化檢查，但品質指令尚需實際執行。請記錄成功結果後再補上已驗證的前置需求、啟動方式、port 與本機 URL。
+| Method | Path | 用途 |
+|---|---|---|
+| `GET` | `/api/health` | PostgreSQL 連線、AI 設定與 fallback 狀態 |
+| `GET` | `/api/bootstrap?userId=…` | profile、今日紀錄、七日摘要與目前建議 |
+| `POST` | `/api/events` | 新增確認後的飲水、飲品、睡眠、心情或久坐事件 |
+| `PATCH` | `/api/profile` | 更新顯示名稱、目標、容器、安靜時段與語氣 |
+| `POST` | `/api/analyze-image` | 單次影像分析；圖片不持久保存 |
+| `POST` | `/api/recommendations/respond` | 保存完成、稍後或降低目標的選擇 |
+| `POST` | `/api/demo/reset` | 重建某匿名 userId 的合成 demo 資料 |
+| `DELETE` | `/api/users/:userId` | 刪除該匿名使用者資料 |
 
-## 品質與建置
+所有 body 經 Zod 驗證；錯誤回應不包含 stack、provider 原文或 secret。公開 demo 已有速率限制，但匿名 `userId` 不等同正式身份驗證。
 
-- Manifest 中可見的 script 名稱：`build`
-- 只把實際執行成功的 lint、typecheck、test、build 指令寫入本文件。
+## 環境設定
 
-## 環境變數
+將 `.env.example` 複製為 `.env`。必要項目是 `DATABASE_URL`；量界智算使用 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`AI_VISION_MODEL`。模型名稱依帳號實際提供內容設定，程式不寫死。
 
-以本元件的 `.env.example` 記錄名稱與安全 placeholder；不得提交真實值。
+若 AI 未設定、timeout、格式錯誤或 provider 失敗：
 
-## 部署與限制
+- 圖片 endpoint 回傳需人工輸入的 fallback 與原因。
+- 建議保留規則引擎選出的 action，使用固定支持性文案。
+- PostgreSQL 與非 AI 核心流程仍可正常運作。
 
-- 部署狀態：已規劃，平台尚未確認
-- 跨元件資料、API、權限或秘密邊界需在根 README 或 `docs/` 說明。
+Docker image 啟動時會先跑 migration，再啟動 `dist/src/server.js`。詳見 [部署手冊](../docs/deployment.md)。

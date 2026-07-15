@@ -1,21 +1,93 @@
-# 部署說明
+# Coolify 部署、更新與回滾
 
-## 目前狀態
+## 部署前準備
 
-- 目標平台：已規劃，平台尚未確認
-- 初始化階段未建立任何外部資源，以下設定均為尚未驗證。
+- 一台已安裝 Coolify 的 VPS、可用網域與 DNS 管理權限。
+- Git repository 能被 Coolify 讀取。
+- 量界智算 API key、文字模型 ID、視覺模型 ID。沒有 AI 設定也可先部署並驗證 fallback。
+- 一組至少 24 字元的隨機 PostgreSQL 密碼。
 
-## 部署契約
+## 1. 建立 Coolify resource
 
-- 明確記錄每個可部署元件的 base directory、runtime、install、build、start command、port 與 healthcheck。
-- 以上內容只能從實際 manifest、Dockerfile、Compose 或平台設定驗證，不得複製其他專案數值。
+1. 在 Coolify 建立 Project／Environment。
+2. 新增 Resource，選擇 Docker Compose 並連接 repository。
+3. Compose path 指定 repository 根目錄的 `docker-compose.yml`。
+4. Coolify 會建置 `api`、`web`，並拉取 `postgres:17-alpine`。
+5. 只為 `web` service 的 port `80` 設定正式網域；不要為 `api` 或 `db` 建公開 domain。
 
-## 環境變數與資料
+## 2. 設定環境變數
 
-- 只記錄變數名稱、用途、必要性與值的管理位置；不寫真實 secret。
-- 若有資料庫、上傳或持久化資料，部署前補上備份、還原、遷移與刪除影響。
+依根目錄 `.env.example` 加入：
 
-## 發布與回滾
+| 變數 | 正式值 | 注意事項 |
+|---|---|---|
+| `POSTGRES_DB` | `stepwell` 或自訂 | 建立後不要任意更名 |
+| `POSTGRES_USER` | 專用帳號 | 不用 `postgres` 超級帳號給 App |
+| `POSTGRES_PASSWORD` | 長隨機密碼 | secret，不提交 repository |
+| `EXPO_PUBLIC_API_BASE_URL` | `/api` | Web build-time 公開值 |
+| `CORS_ORIGIN` | `https://stepwell.example.com` | 正式環境不要 `*` |
+| `SEED_DEMO_DATA` | 決賽 `true`；正式可 `false` | 新匿名 user 是否自動取得合成資料 |
+| `AI_BASE_URL` | `https://liangjiewis.com/v1` | 可依 provider 文件調整 |
+| `AI_API_KEY` | 量界智算 key | server-side secret |
+| `AI_MODEL` | 帳號可用文字模型 ID | 不要使用 placeholder |
+| `AI_VISION_MODEL` | 帳號可用視覺模型 ID | 必須真的支持圖片輸入 |
+| `AI_TIMEOUT_MS` | `20000` | 避免請求永久卡住 |
+| `AI_MAX_REQUESTS_PER_MINUTE` | `12` | 控制濫用與成本 |
 
-- 記錄部署前品質檢查、人工驗收、版本識別、發布責任與可執行的回滾方式。
-- 未經明確授權，不建立、修改或刪除 production 資源。
+`EXPO_PUBLIC_API_BASE_URL` 改變後必須重新 build `web`，只 restart 不會改已產生的 JavaScript bundle。
+Compose 會把 PostgreSQL 帳密以分離的 `DB_*` 變數交給 API，因此密碼可安全包含 `@`、`:` 等 URL 特殊字元，不需手動 URL encode。
+
+## 3. 首次部署驗收
+
+依序檢查：
+
+1. Coolify 顯示 `db`、`api`、`web` 均 healthy。
+2. `GET https://你的網域/api/health` 回 `status: ok`、`database: connected`。
+3. AI 有設定時 health 回 `configured`；未設定時應明確回 `fallback`。
+4. Web 能載入、重整子流程不出現 Nginx 404。
+5. 建立一筆飲水事件後重新整理，資料仍存在。
+6. 拍攝測試圖片，確認 AI 成功或人工 fallback 都能完成紀錄。
+7. App／Expo Go 使用 `https://你的網域/api` 能讀取同一資料流。
+8. 瀏覽器開發工具沒有 mixed-content、CORS 或 5xx 錯誤。
+
+健康檢查不應依賴量界智算成功，否則外部 AI 短暫異常會讓 Coolify 無限重啟可用的 API。
+
+## 4. PostgreSQL 備份
+
+- `stepwell-postgres` volume 是正式資料，不可在一般更新時刪除。
+- 在 Coolify 或 VPS 排程每日備份，備份檔加密並存到另一台主機／可信任 object storage，不能只留同一顆磁碟。
+- 至少在決賽前做一次還原演練：建立暫時資料庫、匯入備份、檢查 profile 與事件筆數。
+- 執行 `docker compose down -v` 會刪除 volume；正式主機禁止把 `-v` 當普通停止指令。
+
+## 5. 更新流程
+
+1. 在本機跑 API test/build、App lint/typecheck/Web build、Compose build 與 smoke test。
+2. 先確認 migration 是向後相容的增量變更，不直接刪欄位或不可逆轉換。
+3. 建立資料庫備份。
+4. 由 Coolify deploy 新 revision。
+5. 重新跑 health、建立事件、bootstrap、圖片 fallback／真實 AI smoke test。
+6. 在決賽前保留上一個可用 image／revision，避免臨場 hotfix。
+
+## 6. 回滾
+
+- App／API 程式問題：在 Coolify 重新部署上一個已驗證 revision。
+- AI 問題：先清空／切換模型設定，讓規則 fallback 接手，不需回滾資料庫。
+- migration 問題：停止寫入、保留現場、以部署前備份還原；不要直接刪 volume。
+- VPS 故障：在另一台 Coolify 主機重建 Compose，還原 PostgreSQL 備份，更新 DNS。
+
+## 7. 本機部署驗證
+
+```bash
+cp .env.example .env
+docker compose -f docker-compose.yml -f docker-compose.local.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
+curl http://localhost:8080/api/health
+curl "http://localhost:8080/api/bootstrap?userId=demo_student_001"
+docker compose -f docker-compose.yml -f docker-compose.local.yml down
+```
+
+本機 override 公開 Web `8080`、API `3001`、PostgreSQL `5433`；正式 Compose 不公開這些 host ports。
+
+## 尚未自動完成的外部項目
+
+repository 無法代替使用者決定或提供 VPS IP、Coolify 登入、Git 來源、正式網域、DNS、量界智算密鑰與模型 ID。這些真值只填在 Coolify，不要回寫 Git。

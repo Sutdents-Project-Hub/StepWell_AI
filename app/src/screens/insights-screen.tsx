@@ -1,0 +1,151 @@
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Eyebrow, StatusBadge, Surface } from '@/components/ui';
+import { Brand } from '@/constants/theme';
+import { useStepWell } from '@/context/stepwell-context';
+
+function formatHours(minutes: number | null) {
+  if (minutes === null) return '資料不足';
+  return `${(minutes / 60).toFixed(1)} 小時`;
+}
+
+export function InsightsScreen() {
+  const { data } = useStepWell();
+  const { width } = useWindowDimensions();
+  if (!data) return null;
+  const desktop = width >= 860;
+  const maxWater = Math.max(data.profile.waterGoalMl, ...data.insights.daily.map((day) => day.waterMl));
+
+  return (
+    <View style={styles.page}>
+      <View style={styles.headingRow}>
+        <View style={styles.headingCopy}>
+          <Eyebrow>Seven days, made understandable</Eyebrow>
+          <Text accessibilityRole="header" style={styles.title}>不是成績單，是你前進的線索</Text>
+          <Text style={styles.subtitle}>所有數字都來自確認後紀錄；漏記不會被當成零，關聯也不會被說成因果。</Text>
+        </View>
+        <StatusBadge tone="neutral">{data.insights.dataDays} / 7 天有資料</StatusBadge>
+      </View>
+
+      <View style={styles.statGrid}>
+        {[
+          ['平均飲水', `${data.insights.waterAverageMl.toLocaleString()} ml`, '每個有記錄的日子'],
+          ['平均睡眠', formatHours(data.insights.sleepAverageMinutes), '主觀紀錄'],
+          ['平均心情', data.insights.moodAverage ? `${data.insights.moodAverage} / 5` : '資料不足', '不作心理診斷'],
+          ['平均久坐', `${data.insights.sedentaryAverageMinutes} 分鐘`, '有紀錄的時段'],
+        ].map(([label, value, note]) => (
+          <Surface key={label} style={styles.statCard}>
+            <Text style={styles.statLabel}>{label}</Text>
+            <Text style={styles.statValue}>{value}</Text>
+            <Text style={styles.statNote}>{note}</Text>
+          </Surface>
+        ))}
+      </View>
+
+      <View style={[styles.contentGrid, desktop && styles.contentGridDesktop]}>
+        <Surface style={styles.chartCard}>
+          <View style={styles.cardHeading}>
+            <View>
+              <Eyebrow tone="water">Water rhythm</Eyebrow>
+              <Text style={styles.cardTitle}>七日飲水節奏</Text>
+            </View>
+            <Text style={styles.goalLabel}>目標 {data.profile.waterGoalMl} ml</Text>
+          </View>
+          <View
+            accessible
+            accessibilityLabel={`七日飲水量：${data.insights.daily.map((day) => `${day.date} ${day.waterMl} 毫升`).join('；')}`}
+            style={styles.chart}>
+            {data.insights.daily.map((day) => {
+              const height = Math.max(5, (day.waterMl / maxWater) * 160);
+              const reached = day.waterMl >= data.profile.waterGoalMl;
+              return (
+                <View key={day.date} style={styles.barColumn}>
+                  <Text style={styles.barValue}>{day.waterMl > 0 ? day.waterMl : '—'}</Text>
+                  <View style={styles.barTrack}>
+                    <View style={[styles.bar, reached && styles.barReached, { height }]} />
+                  </View>
+                  <Text style={styles.barDay}>
+                    {new Date(`${day.date}T12:00:00`).toLocaleDateString('zh-TW', { weekday: 'short' })}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: Brand.water }]} /><Text style={styles.legendText}>累積中</Text></View>
+            <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: Brand.green }]} /><Text style={styles.legendText}>達成目標</Text></View>
+          </View>
+        </Surface>
+
+        <View style={styles.insightColumn}>
+          <Surface style={styles.positiveCard}>
+            <View style={styles.positiveNumber}><Text style={styles.positiveNumberText}>＋</Text></View>
+            <Eyebrow>What went well</Eyebrow>
+            <Text style={styles.insightTitle}>這週做對的事</Text>
+            <Text style={styles.insightBody}>{data.insights.positiveMessage}</Text>
+          </Surface>
+          <Surface style={styles.correlationCard}>
+            <Eyebrow>Pattern, not diagnosis</Eyebrow>
+            <Text style={styles.insightTitle}>資料中的小關聯</Text>
+            <Text style={styles.insightBody}>{data.insights.correlation}</Text>
+            <View style={styles.disclaimer}>
+              <Text style={styles.disclaimerText}>生活紀錄摘要，不是醫療判斷或疾病預測。</Text>
+            </View>
+          </Surface>
+        </View>
+      </View>
+
+      <Surface style={styles.nextCard}>
+        <View style={styles.nextIndex}><Text style={styles.nextIndexText}>NEXT</Text></View>
+        <View style={styles.nextCopy}>
+          <Text style={styles.nextTitle}>下週仍只選一個方向</Text>
+          <Text style={styles.nextBody}>把含糖飲品中的一杯換成無糖，其他習慣先維持。StepWell 不會同時塞給你五個目標。</Text>
+        </View>
+      </Surface>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { gap: 22 },
+  headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' },
+  headingCopy: { flex: 1, minWidth: 260, gap: 7 },
+  title: { color: Brand.ink, fontSize: 34, lineHeight: 41, fontWeight: '900', letterSpacing: -1.1 },
+  subtitle: { color: '#5E757B', fontSize: 15, lineHeight: 23 },
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  statCard: { flexGrow: 1, flexBasis: 180, padding: 17, gap: 3 },
+  statLabel: { color: '#6B8085', fontSize: 12, fontWeight: '800' },
+  statValue: { color: Brand.ink, fontSize: 23, lineHeight: 29, fontWeight: '900', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  statNote: { color: '#87979B', fontSize: 11 },
+  contentGrid: { gap: 16 },
+  contentGridDesktop: { flexDirection: 'row', alignItems: 'stretch' },
+  chartCard: { flex: 1.35, gap: 20 },
+  cardHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' },
+  cardTitle: { color: Brand.ink, fontSize: 23, lineHeight: 29, fontWeight: '900', marginTop: 4 },
+  goalLabel: { color: Brand.water, fontSize: 12, fontWeight: '900' },
+  chart: { height: 216, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 22 },
+  barColumn: { flex: 1, alignItems: 'center', gap: 6 },
+  barValue: { color: '#789096', fontSize: 9, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  barTrack: { height: 160, width: '72%', maxWidth: 38, borderRadius: 12, backgroundColor: '#EDF3F1', justifyContent: 'flex-end', overflow: 'hidden' },
+  bar: { width: '100%', borderRadius: 12, backgroundColor: Brand.water },
+  barReached: { backgroundColor: Brand.green },
+  barDay: { color: Brand.ink, fontSize: 11, fontWeight: '800' },
+  legendRow: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { color: '#73878B', fontSize: 11 },
+  insightColumn: { flex: 0.8, gap: 16 },
+  positiveCard: { flex: 1, gap: 10, backgroundColor: '#EAF8F2' },
+  correlationCard: { flex: 1.15, gap: 10 },
+  positiveNumber: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.greenDark },
+  positiveNumberText: { color: Brand.white, fontSize: 24, fontWeight: '900' },
+  insightTitle: { color: Brand.ink, fontSize: 20, lineHeight: 26, fontWeight: '900' },
+  insightBody: { color: '#567076', fontSize: 14, lineHeight: 21 },
+  disclaimer: { padding: 10, borderRadius: 12, backgroundColor: '#F2F5F4' },
+  disclaimerText: { color: '#6D7F83', fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  nextCard: { flexDirection: 'row', alignItems: 'center', gap: 17, borderLeftWidth: 5, borderLeftColor: Brand.sun },
+  nextIndex: { width: 54, height: 54, borderRadius: 17, backgroundColor: '#FFF0DF', alignItems: 'center', justifyContent: 'center' },
+  nextIndexText: { color: '#8D561F', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  nextCopy: { flex: 1, gap: 4 },
+  nextTitle: { color: Brand.ink, fontSize: 17, fontWeight: '900' },
+  nextBody: { color: '#5C7378', fontSize: 13, lineHeight: 20 },
+});

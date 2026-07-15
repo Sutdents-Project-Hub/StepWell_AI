@@ -1,0 +1,69 @@
+import type { Insights, Profile, Recommendation } from "./types";
+
+type ActionTemplate = Omit<Recommendation, "id" | "userId" | "createdAt" | "provider">;
+
+export function chooseRecommendation(
+  userId: string,
+  profile: Profile,
+  insights: Insights,
+  now = new Date(),
+): Recommendation {
+  const todayWater = insights.daily.at(-1)?.waterMl ?? 0;
+  let action: ActionTemplate;
+
+  if (todayWater < profile.waterGoalMl * 0.55) {
+    action = {
+      actionId: "drink-water-200",
+      title: "先補一小杯水",
+      body: "現在喝 200 ml 就好，不必一次追上整天目標。",
+      reason: `今天已記錄 ${todayWater} ml，先用一個小步驟讓進度繼續。`,
+      durationMinutes: 1,
+      reducedLabel: "先喝 100 ml",
+    };
+  } else if (insights.sedentaryAverageMinutes >= 120) {
+    action = {
+      actionId: "walk-three-minutes",
+      title: "讀完這段，走 3 分鐘",
+      body: "不用換衣服或離開教室，站起來走一小圈就完成。",
+      reason: `最近有紀錄的日子平均久坐約 ${insights.sedentaryAverageMinutes} 分鐘。`,
+      durationMinutes: 3,
+      reducedLabel: "站起來伸展 60 秒",
+    };
+  } else if (insights.sweetDrinkCount >= 3) {
+    action = {
+      actionId: "choose-unsweetened-next",
+      title: "下一杯先選無糖",
+      body: "今天只換一杯，不需要把所有喜歡的飲料一次戒掉。",
+      reason: `最近 7 天記錄了 ${insights.sweetDrinkCount} 次含糖飲品。`,
+      durationMinutes: 1,
+      reducedLabel: "先降一級甜度",
+    };
+  } else if ((insights.sleepAverageMinutes ?? 480) < 420) {
+    action = {
+      actionId: "screen-off-fifteen-minutes-earlier",
+      title: "今晚提早 15 分鐘放下手機",
+      body: "先把充電線放遠一點，替睡前留一小段安靜時間。",
+      reason: `最近平均睡眠約 ${Math.round((insights.sleepAverageMinutes ?? 0) / 60)} 小時。`,
+      durationMinutes: 15,
+      reducedLabel: "先提早 5 分鐘",
+    };
+  } else {
+    action = {
+      actionId: "breathe-one-minute",
+      title: "留一分鐘給自己",
+      body: "肩膀放鬆，慢慢呼吸四次，完成後再繼續今天的事。",
+      reason: "你的主要紀錄目前穩定，今天用一個低負擔行動維持節奏。",
+      durationMinutes: 1,
+      reducedLabel: "做一次深呼吸",
+    };
+  }
+
+  const date = now.toISOString().slice(0, 10).replaceAll("-", "");
+  return {
+    ...action,
+    id: `rec_${date}_${userId}`,
+    userId,
+    provider: "rule",
+    createdAt: now.toISOString(),
+  };
+}

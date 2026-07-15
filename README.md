@@ -1,83 +1,115 @@
 # StepWell AI 生活助手
 
-> 目前階段：競賽／展示｜部署：已規劃，平台尚未確認
+> 中學生黑客松決賽作品｜Expo Universal App + Fastify + PostgreSQL + 量界智算 + Coolify
 
-## 專案簡介
+StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒內記錄飲水、飲品、久坐、睡眠與心情；系統整理最近七天資料，只提出一個現在做得到的小行動，並提供「現在完成、10 分鐘後提醒、今天降低目標」三種選擇。
 
-為學生與久坐族提供跨 App 與 Web 的 AI 微習慣健康助手，整合飲食、飲水、久坐、睡眠與心情紀錄，產生一個可執行的小步驟與可解釋趨勢。
+本 repository 已包含可運行的 App／Web、API、資料庫 migration、AI fallback、Docker Compose 與 Coolify 部署設定。系統是生活習慣輔助工具，不提供診斷、治療或疾病預測。
 
+## 已完成的核心流程
 
-## 專案資訊
+- Android、iOS、Web 共用的響應式介面與匿名裝置識別。
+- 飲水、飲品、睡眠、心情、久坐快速紀錄。
+- 相機／相簿圖片壓縮後送至後端，由量界智算相容 API 估算飲品種類、液面比例與信心值；結果必須由使用者確認。
+- PostgreSQL 保存 profile、事件、建議與回應，原始圖片不落地。
+- 規則引擎先選安全且可解釋的微行動，AI 只潤飾文字；AI 無設定或失敗時仍有固定模板可用。
+- 七日飲水趨勢、完成率、正向進步與非因果聲明。
+- 本機稍後提醒、安靜時段、demo 資料重建與資料刪除。
 
-- Repository：`StepWell_AI`
-- Project slug：`stepwell-ai`
-- 產品型態：`hybrid`
-- Bootstrap 模式：`executable`
+## 架構
 
+| 元件 | 技術 | 部署責任 |
+|---|---|---|
+| `app/` | Expo SDK 57、React Native、Expo Router、TypeScript | 同一程式輸出 iOS、Android 與 Web；Web 由 Nginx 提供 |
+| `api/` | Fastify、Node.js 22、TypeScript、Zod、Vitest | REST API、規則建議、AI 編排與資料存取 |
+| `db` | PostgreSQL 17 | 結構化使用者偏好、事件、建議與回應 |
+| `web` | Expo static export + Nginx | 靜態網站與 `/api` reverse proxy |
+| AI | 量界智算 OpenAI-compatible API | 影像結構化分析與支持性文案；模型 ID 由帳號設定 |
+| 部署 | Docker Compose + Coolify | VPS 上的建置、健康檢查、HTTPS、環境變數與備份 |
 
-## 目標與主要功能
+完整資料流見 [自架架構](docs/self-hosted-architecture.md)，框架比較見 [技術決策](docs/technology-decision.md)。
 
-- iOS、Android 與 Web 共用的響應式操作介面
-- 飲食、飲水、久坐、睡眠與心情的低摩擦紀錄
-- 照片輔助的飲品與容器水量辨識，並要求使用者確認
-- 以最近行為資料選出一個微行動的 AI 建議引擎
-- 依回應時間、忽略次數與課表時段調整提醒
-- 週趨勢、行為關聯與正向進度摘要
-- Azure 雲端 API、資料儲存、AI 推論與可觀測性概念驗證
+## 最快啟動：Docker
 
-- 只列入本階段已確認、可展示或可驗收的功能；構想與未來功能請明確標示為非本階段範圍。
+需求：Docker Engine 與 Docker Compose。
 
-## 技術與元件
+```bash
+cp .env.example .env
+# 編輯 .env，至少設定 POSTGRES_PASSWORD；AI 金鑰可先留空測試 fallback
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+```
 
-| 路徑 | 責任 | 技術 | 狀態 |
-|---|---|---|---|
-| `app` | 行動應用程式 | Expo SDK 57 / React Native | 已要求實體 bootstrap；以 manifest 與 lockfile 驗證 |
-| `api` | 後端／API | Azure Functions v4 TypeScript | 已要求實體 bootstrap；以 manifest 與 lockfile 驗證 |
+開啟 `http://localhost:8080`，健康檢查為 `http://localhost:8080/api/health`。本機 PostgreSQL 若需直接連線，使用 port `5433`。
 
-## 專案結構
+停止容器：
 
-- 目前只記錄實際存在的元件；不建立未使用的空資料夾。
-- 每個獨立元件依自己的 manifest、README 與框架慣例安裝、啟動、測試及建置。
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml down
+```
 
-## 快速開始
+## 分開開發
 
-初始化器已確認 framework manifest、選定的 lockfile 與 Profile 要求的品質 script 存在；這不代表指令已執行成功。請實際執行元件 README 列出的檢查，然後補上已驗證的前置需求、安裝、啟動、port 與本機 URL。
+API 需要可用的 PostgreSQL。可只用 Docker 啟動資料庫，再分別啟動兩個 Node 專案。
 
-## 測試與品質
+```bash
+cd api
+cp .env.example .env
+npm ci
+npm run db:migrate
+npm run dev
+```
 
-只記錄實際存在且已執行成功的 lint、typecheck、test、build 或手動驗收方式。若目前沒有自動化測試，請明確記錄主要人工驗收流程與限制。
+```bash
+cd app
+cp .env.example .env
+npm ci
+npm run start
+```
 
-## 環境變數與敏感資訊
+Expo Go 必須把 `EXPO_PUBLIC_API_BASE_URL` 改成電腦區網位址，例如 `http://192.168.1.100:3000/api`；手機不能用電腦的 `localhost`。
 
-- 真實值只存放於本機或部署平台，不提交 `.env`。
-- 以 `.env.example` 記錄必要的變數名稱、用途與安全 placeholder；公開前端設定不可用來保存秘密。
+## 品質檢查
 
-## 部署狀態
+```bash
+cd api
+npm run check
 
-目前狀態：已規劃，平台尚未確認。只有在設定與流程實際驗證後，才補上平台、base directory、build/start command、port、healthcheck、資料與回滾方式。
+cd ../app
+npm run lint
+npm run typecheck
+npm run build-web
+```
 
-## Git 與版本控制
+## Coolify 部署
 
-- Repository 名稱：`StepWell_AI`
-- 全新專案由初始化器建立本機 `main` branch，並在安全掃描後以 `chore(init): 初始化學生專案結構` 提交本次初始化產物。
-- 既有 Git repository 保留原 branch 與歷史，不自動 commit。
-- 初始化不設定 `user.name`／`user.email`，不建立 remote，也不 push；後續 Git 操作遵守 [AGENTS.md](AGENTS.md)。
-- 後續操作先以 `git remote -v` 判斷本機或遠端模式；只要求 commit 時維持目前分支，獲准合併並驗證 `main` 後才安全關閉已完整合併的任務 branch。
+1. 將 repository 接到 Coolify，建立 Docker Compose resource，指定根目錄 `docker-compose.yml`。
+2. 只把公開網域綁到 `web` service 的 port `80`；`api` 與 `db` 保持私有。
+3. 將根目錄 `.env.example` 的變數加入 Coolify。正式環境至少更換強密碼、設定 `CORS_ORIGIN=https://你的網域`，並填入量界智算金鑰與實際模型 ID。
+4. 部署後檢查 `https://你的網域/api/health`，再測試建立紀錄與七日摘要。
+5. 為 PostgreSQL volume 設定定期備份並實際演練還原。
+
+完整步驟、更新與回滾見 [部署手冊](docs/deployment.md)。
+
+## 環境與秘密
+
+- `AI_API_KEY`、資料庫密碼只放在 API／Coolify server-side environment，絕不寫入 App。
+- 所有 `EXPO_PUBLIC_*` 都會進入公開 bundle，只能放公開 URL。
+- 不提交真實 `.env`、憑證、學生個資、健康紀錄、原始照片、合約或商業文件。
+- 未設定 AI 時，系統會明確使用規則與手動輸入 fallback，不會把假結果冒充即時 AI。
+- 目前採匿名 installation id，適合競賽 demo；正式公開服務前仍需加入真正的身分驗證與未成年人資料治理。
 
 ## 文件索引
 
-- [專案 Profile](docs/project-profile.md)
+- [完整產品規格](docs/product-spec.md)
 - [專案範圍與驗收](docs/project-overview.md)
-- [競賽與展示準備](docs/competition.md)
-- [部署說明](docs/deployment.md)
-- [安全、身份與隱私](docs/security-and-privacy.md)
-- [資料與儲存](docs/data-and-storage.md)
-- [外部整合與 AI](docs/integrations.md)
-- [app 元件說明](app/README.md)
-- [api 元件說明](api/README.md)
+- [技術決策：Flutter vs React Native](docs/technology-decision.md)
+- [Coolify／PostgreSQL／量界智算架構](docs/self-hosted-architecture.md)
+- [部署與回滾](docs/deployment.md)
+- [資料模型與保存策略](docs/data-and-storage.md)
+- [AI 與外部整合](docs/integrations.md)
+- [安全與隱私](docs/security-and-privacy.md)
+- [決賽評分與展示腳本](docs/competition.md)
 
-## 維護與交接
+## 目前部署狀態
 
-- 開發規則請見 [AGENTS.md](AGENTS.md)。
-- 功能、架構、指令、環境變數、部署或限制改變時，需同步更新相關文件。
-- LICENSE、資料集、模型與素材授權須依作者、學校及競賽規則確認，不由初始化工具自行決定。
+本機 Docker Compose 已可建置與啟動；尚未代替使用者登入 VPS、Coolify、DNS 或量界智算帳號，也未建立正式網域與正式秘密。部署時只需補上 VPS／Coolify 的實際環境變數與網域。
