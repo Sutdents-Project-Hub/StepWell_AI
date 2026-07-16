@@ -42,7 +42,7 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
       <View style={[styles.headingRow, !desktop && styles.headingColumn]}>
         <View style={styles.headingCopy}>
           <Eyebrow>Today · one small step</Eyebrow>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text accessibilityRole="header" style={[styles.title, !desktop && styles.titleMobile]}>
             {greeting}，{data.profile.displayName}
           </Text>
           <Text style={styles.subtitle}>不必一次變完美。今天先完成一個做得到的小行動。</Text>
@@ -53,7 +53,7 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
       </View>
 
       <View style={[styles.heroGrid, desktop && styles.heroGridDesktop]}>
-        <Surface style={styles.hydrationCard}>
+        <Surface style={[styles.hydrationCard, !desktop && styles.hydrationCardMobile]}>
           <View style={styles.hydrationCopy}>
             <Eyebrow tone="water">Hydration</Eyebrow>
             <Text style={styles.cardTitle}>今天的水，正在累積</Text>
@@ -108,13 +108,20 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
         <Text style={styles.sectionHint}>必要欄位不超過兩個</Text>
       </View>
       <View style={styles.quickGrid}>
-        {quickItems.map((item) => (
+        {quickItems.map((item, index) => (
           <Pressable
             key={item.category}
             accessibilityRole="button"
             accessibilityLabel={`記錄${item.label}，${item.note}`}
             onPress={() => onLog(item.category)}
-            style={({ pressed }) => [styles.quickCard, pressed && styles.pressed]}>
+            style={({ pressed }) => [
+              styles.quickCard,
+              index % 4 === 0 && styles.quickTeal,
+              index % 4 === 1 && styles.quickCoral,
+              index % 4 === 2 && styles.quickYellow,
+              index % 4 === 3 && styles.quickBlue,
+              pressed && styles.pressed,
+            ]}>
             <View style={styles.quickSymbol}>
               <Text style={styles.quickSymbolText}>{item.symbol}</Text>
             </View>
@@ -153,46 +160,52 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 24 },
+  page: { gap: 30 },
   headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20 },
   headingColumn: { flexDirection: 'column' },
   headingCopy: { flex: 1, gap: 7 },
-  title: { color: Brand.ink, fontSize: 36, lineHeight: 42, fontWeight: '900', letterSpacing: -1.3 },
-  subtitle: { color: '#587077', fontSize: 15, lineHeight: 23, fontWeight: '500' },
+  title: { color: Brand.ink, fontSize: 44, lineHeight: 47, fontWeight: '900', letterSpacing: -2 },
+  titleMobile: { fontSize: 35, lineHeight: 39, letterSpacing: -1.2 },
+  subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
   heroGrid: { gap: 18 },
   heroGridDesktop: { flexDirection: 'row', alignItems: 'stretch' },
-  hydrationCard: { flex: 1.05, flexDirection: 'row', justifyContent: 'space-between', gap: 14, overflow: 'hidden' },
+  hydrationCard: { flex: 1.05, flexDirection: 'row', justifyContent: 'space-between', gap: 16, overflow: 'hidden', backgroundColor: Brand.green, borderRadius: 8, boxShadow: '7px 7px 0 #242424' },
+  hydrationCardMobile: { flexDirection: 'column', alignItems: 'center' },
   hydrationCopy: { flex: 1, gap: 13, justifyContent: 'center', minWidth: 160 },
-  cardTitle: { color: Brand.ink, fontSize: 25, lineHeight: 31, fontWeight: '900', letterSpacing: -0.6 },
-  cardBody: { color: '#61777C', fontSize: 14, lineHeight: 21 },
-  actionCard: { flex: 0.95, gap: 13, borderTopWidth: 5, borderTopColor: Brand.green },
+  cardTitle: { color: Brand.ink, fontSize: 27, lineHeight: 31, fontWeight: '900', letterSpacing: -0.8 },
+  cardBody: { color: Brand.ink, fontSize: 14, lineHeight: 21, fontWeight: '700' },
+  actionCard: { flex: 0.95, gap: 13, backgroundColor: Brand.sun, borderRadius: 8, boxShadow: '7px 7px 0 #F45D4C' },
   actionIndex: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  actionIndexText: { color: Brand.green, fontSize: 24, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  actionIndexLabel: { color: Brand.greenDark, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  actionTitle: { color: Brand.ink, fontSize: 27, lineHeight: 33, fontWeight: '900', letterSpacing: -0.8 },
-  actionBody: { color: '#536D73', fontSize: 15, lineHeight: 23 },
-  reasonBox: { padding: 13, borderRadius: 15, backgroundColor: '#F1F7F4', gap: 3 },
-  reasonLabel: { color: Brand.greenDark, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
-  reasonText: { color: '#4E686D', fontSize: 13, lineHeight: 19 },
+  actionIndexText: { color: Brand.coral, fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  actionIndexLabel: { color: Brand.ink, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
+  actionTitle: { color: Brand.ink, fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -1 },
+  actionBody: { color: Brand.ink, fontSize: 15, lineHeight: 23, fontWeight: '700' },
+  reasonBox: { padding: 13, borderRadius: 7, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.white, gap: 3 },
+  reasonLabel: { color: Brand.coral, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  reasonText: { color: Brand.ink, fontSize: 13, lineHeight: 19 },
   actionButtons: { flexDirection: 'row', gap: 10 },
   actionButtonGrow: { flex: 1 },
-  sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 },
-  sectionHeadingCompact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  sectionTitle: { color: Brand.ink, fontSize: 22, lineHeight: 28, fontWeight: '900', marginTop: 4 },
-  sectionHint: { color: '#71858A', fontSize: 12, fontWeight: '600' },
+  sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
+  sectionHeadingCompact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  sectionTitle: { color: Brand.ink, fontSize: 25, lineHeight: 29, fontWeight: '900', marginTop: 4, letterSpacing: -0.7 },
+  sectionHint: { color: Brand.ink, backgroundColor: Brand.mint, borderWidth: 1.5, borderColor: Brand.ink, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, fontSize: 11, fontWeight: '900' },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  quickCard: { minWidth: 130, flexGrow: 1, flexBasis: 145, maxWidth: 220, backgroundColor: Brand.white, borderWidth: 1, borderColor: Brand.line, borderRadius: 20, padding: 16, gap: 5 },
-  quickSymbol: { width: 38, height: 38, borderRadius: 13, backgroundColor: Brand.mint, alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
-  quickSymbolText: { color: Brand.greenDark, fontSize: 16, fontWeight: '900' },
+  quickCard: { minWidth: 130, flexGrow: 1, flexBasis: 145, maxWidth: 220, backgroundColor: Brand.white, borderWidth: 2, borderColor: Brand.line, borderRadius: 8, padding: 16, gap: 5, borderTopWidth: 10, boxShadow: '4px 4px 0 #242424' },
+  quickTeal: { borderTopColor: Brand.green },
+  quickCoral: { borderTopColor: Brand.coral },
+  quickYellow: { borderTopColor: Brand.sun },
+  quickBlue: { borderTopColor: Brand.water },
+  quickSymbol: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: Brand.mint, alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
+  quickSymbolText: { color: Brand.ink, fontSize: 16, fontWeight: '900' },
   quickLabel: { color: Brand.ink, fontSize: 16, fontWeight: '900' },
-  quickNote: { color: '#71858A', fontSize: 12, lineHeight: 17 },
-  pressed: { opacity: 0.7, transform: [{ translateY: 1 }] },
-  recentCard: { gap: 16 },
+  quickNote: { color: Brand.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  pressed: { opacity: 0.78, transform: [{ translateX: 2 }, { translateY: 2 }] },
+  recentCard: { gap: 16, backgroundColor: Brand.white, borderRadius: 8 },
   eventList: { gap: 0 },
-  eventRow: { flexDirection: 'row', alignItems: 'center', minHeight: 58, borderTopWidth: 1, borderTopColor: '#E9EFED', gap: 11 },
-  eventDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Brand.water },
+  eventRow: { flexDirection: 'row', alignItems: 'center', minHeight: 58, borderTopWidth: 1.5, borderTopColor: Brand.ink, gap: 11 },
+  eventDot: { width: 10, height: 10, borderRadius: 2, borderWidth: 1, borderColor: Brand.ink, backgroundColor: Brand.water },
   eventCopy: { flex: 1 },
   eventName: { color: Brand.ink, fontSize: 14, lineHeight: 20, fontWeight: '800' },
-  eventTime: { color: '#809095', fontSize: 11, lineHeight: 16 },
+  eventTime: { color: Brand.muted, fontSize: 11, lineHeight: 16 },
   eventValue: { color: Brand.ink, fontSize: 14, fontWeight: '900', fontVariant: ['tabular-nums'] },
 });

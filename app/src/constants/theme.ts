@@ -9,18 +9,18 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#17323A',
-    background: '#F3F7F5',
-    backgroundElement: '#FFFFFF',
-    backgroundSelected: '#DDF3EB',
-    textSecondary: '#5F767C',
+    text: '#242424',
+    background: '#FFF9EC',
+    backgroundElement: '#FFFDF7',
+    backgroundSelected: '#FFE06B',
+    textSecondary: '#5D5A52',
   },
   dark: {
-    text: '#EEF8F5',
-    background: '#102428',
-    backgroundElement: '#183338',
-    backgroundSelected: '#24564D',
-    textSecondary: '#A9C1C1',
+    text: '#FFFDF7',
+    background: '#242424',
+    backgroundElement: '#33312E',
+    backgroundSelected: '#F45D4C',
+    textSecondary: '#D8D1C3',
   },
 } as const;
 
@@ -62,17 +62,19 @@ export const Spacing = {
 } as const;
 
 export const Brand = {
-  ink: '#17323A',
-  green: '#12856A',
-  greenDark: '#0B5F50',
-  mint: '#DDF3EB',
-  water: '#2D8CCB',
-  waterSoft: '#DCEFFA',
-  sun: '#FFB56B',
-  danger: '#B94B50',
-  line: '#D7E4E0',
-  paper: '#F3F7F5',
-  white: '#FFFFFF',
+  ink: '#242424',
+  green: '#08A6AD',
+  greenDark: '#087E84',
+  mint: '#C9F1ED',
+  water: '#58BFF0',
+  waterSoft: '#D9F2FC',
+  sun: '#FFD44F',
+  coral: '#F45D4C',
+  danger: '#D8463A',
+  line: '#242424',
+  paper: '#FFF9EC',
+  white: '#FFFDF7',
+  muted: '#6C6860',
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;

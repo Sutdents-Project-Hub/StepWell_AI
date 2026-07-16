@@ -42,7 +42,7 @@ export function SettingsScreen() {
     <View style={styles.page}>
       <View style={styles.heading}>
         <Eyebrow>Make it fit your day</Eyebrow>
-        <Text accessibilityRole="header" style={styles.title}>提醒應該配合你，不是打斷你</Text>
+        <Text accessibilityRole="header" style={[styles.title, !desktop && styles.titleMobile]}>提醒應該配合你，不是打斷你</Text>
         <Text style={styles.subtitle}>調整常用容器、安靜時段與語氣。StepWell 只蒐集完成核心功能需要的資料。</Text>
       </View>
 
@@ -170,35 +170,36 @@ function LabeledInput({
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 22 },
+  page: { gap: 28 },
   heading: { gap: 7 },
-  title: { color: Brand.ink, fontSize: 34, lineHeight: 41, fontWeight: '900', letterSpacing: -1.1 },
-  subtitle: { color: '#5E757B', fontSize: 15, lineHeight: 23 },
-  layout: { gap: 16 },
+  title: { color: Brand.ink, fontSize: 42, lineHeight: 46, fontWeight: '900', letterSpacing: -1.8 },
+  titleMobile: { fontSize: 34, lineHeight: 39, letterSpacing: -1.1 },
+  subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
+  layout: { gap: 20 },
   layoutDesktop: { flexDirection: 'row', alignItems: 'flex-start' },
-  mainColumn: { flex: 1.2, gap: 16 },
-  sideColumn: { flex: 0.8, gap: 16 },
-  card: { gap: 18 },
-  cardHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
-  cardTitle: { color: Brand.ink, fontSize: 21, lineHeight: 28, fontWeight: '900', marginTop: 4 },
+  mainColumn: { flex: 1.2, gap: 20 },
+  sideColumn: { flex: 0.8, gap: 20 },
+  card: { gap: 18, borderRadius: 8, borderTopWidth: 9, borderTopColor: Brand.green },
+  cardHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' },
+  cardTitle: { color: Brand.ink, fontSize: 23, lineHeight: 28, fontWeight: '900', marginTop: 4, letterSpacing: -0.5 },
   fieldGroup: { gap: 7 },
   fieldLabel: { color: Brand.ink, fontSize: 13, fontWeight: '900' },
-  input: { minHeight: 49, borderWidth: 1, borderColor: Brand.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: '#FBFDFC', color: Brand.ink, fontSize: 15 },
-  helper: { color: '#778B90', fontSize: 11, lineHeight: 17 },
+  input: { minHeight: 49, borderWidth: 2, borderColor: Brand.line, borderRadius: 7, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: Brand.white, color: Brand.ink, fontSize: 15, fontWeight: '700' },
+  helper: { color: Brand.muted, fontSize: 11, lineHeight: 17, fontWeight: '600' },
   optionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   twoFields: { flexDirection: 'row', gap: 12 },
   fieldGrow: { flex: 1 },
-  privacyCard: { gap: 12, backgroundColor: '#EAF8F2' },
-  privacyMark: { width: 46, height: 46, borderRadius: 16, backgroundColor: Brand.greenDark, alignItems: 'center', justifyContent: 'center' },
+  privacyCard: { gap: 12, backgroundColor: Brand.mint, borderRadius: 8, boxShadow: '5px 5px 0 #F45D4C' },
+  privacyMark: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.green, alignItems: 'center', justifyContent: 'center' },
   privacyMarkText: { color: Brand.white, fontWeight: '900', fontSize: 17 },
-  body: { color: '#5D7479', fontSize: 13, lineHeight: 20 },
+  body: { color: Brand.ink, fontSize: 13, lineHeight: 20, fontWeight: '600' },
   ruleList: { gap: 9, marginTop: 2 },
   ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  ruleDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: Brand.green, marginTop: 6 },
+  ruleDot: { width: 9, height: 9, borderRadius: 2, borderWidth: 1, borderColor: Brand.ink, backgroundColor: Brand.sun, marginTop: 5 },
   ruleText: { flex: 1, color: Brand.ink, fontSize: 12, lineHeight: 18, fontWeight: '700' },
-  demoCard: { gap: 12 },
-  dangerCard: { gap: 12, borderColor: '#EACFD0' },
-  confirmBox: { gap: 10, padding: 12, borderRadius: 14, backgroundColor: '#FFF3F3' },
+  demoCard: { gap: 12, backgroundColor: Brand.sun, borderRadius: 8, boxShadow: '5px 5px 0 #08A6AD' },
+  dangerCard: { gap: 12, borderColor: Brand.ink, borderRadius: 8, borderTopWidth: 9, borderTopColor: Brand.coral },
+  confirmBox: { gap: 10, padding: 12, borderRadius: 7, borderWidth: 2, borderColor: Brand.ink, backgroundColor: '#FFE6E0' },
   confirmText: { color: Brand.danger, fontSize: 12, lineHeight: 18, fontWeight: '800' },
   confirmButtons: { flexDirection: 'row', gap: 9 },
 });

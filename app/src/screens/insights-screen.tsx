@@ -20,7 +20,7 @@ export function InsightsScreen() {
       <View style={styles.headingRow}>
         <View style={styles.headingCopy}>
           <Eyebrow>Seven days, made understandable</Eyebrow>
-          <Text accessibilityRole="header" style={styles.title}>不是成績單，是你前進的線索</Text>
+          <Text accessibilityRole="header" style={[styles.title, !desktop && styles.titleMobile]}>不是成績單，是你前進的線索</Text>
           <Text style={styles.subtitle}>所有數字都來自確認後紀錄；漏記不會被當成零，關聯也不會被說成因果。</Text>
         </View>
         <StatusBadge tone="neutral">{data.insights.dataDays} / 7 天有資料</StatusBadge>
@@ -32,8 +32,8 @@ export function InsightsScreen() {
           ['平均睡眠', formatHours(data.insights.sleepAverageMinutes), '主觀紀錄'],
           ['平均心情', data.insights.moodAverage ? `${data.insights.moodAverage} / 5` : '資料不足', '不作心理診斷'],
           ['平均久坐', `${data.insights.sedentaryAverageMinutes} 分鐘`, '有紀錄的時段'],
-        ].map(([label, value, note]) => (
-          <Surface key={label} style={styles.statCard}>
+        ].map(([label, value, note], index) => (
+          <Surface key={label} style={[styles.statCard, index % 4 === 0 && styles.statTeal, index % 4 === 1 && styles.statCoral, index % 4 === 2 && styles.statYellow, index % 4 === 3 && styles.statBlue]}>
             <Text style={styles.statLabel}>{label}</Text>
             <Text style={styles.statValue}>{value}</Text>
             <Text style={styles.statNote}>{note}</Text>
@@ -106,46 +106,51 @@ export function InsightsScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 22 },
+  page: { gap: 28 },
   headingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' },
   headingCopy: { flex: 1, minWidth: 260, gap: 7 },
-  title: { color: Brand.ink, fontSize: 34, lineHeight: 41, fontWeight: '900', letterSpacing: -1.1 },
-  subtitle: { color: '#5E757B', fontSize: 15, lineHeight: 23 },
+  title: { color: Brand.ink, fontSize: 42, lineHeight: 46, fontWeight: '900', letterSpacing: -1.8 },
+  titleMobile: { fontSize: 34, lineHeight: 39, letterSpacing: -1.1 },
+  subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  statCard: { flexGrow: 1, flexBasis: 180, padding: 17, gap: 3 },
-  statLabel: { color: '#6B8085', fontSize: 12, fontWeight: '800' },
+  statCard: { flexGrow: 1, flexBasis: 180, padding: 17, gap: 3, borderRadius: 8, borderTopWidth: 10 },
+  statTeal: { borderTopColor: Brand.green },
+  statCoral: { borderTopColor: Brand.coral },
+  statYellow: { borderTopColor: Brand.sun },
+  statBlue: { borderTopColor: Brand.water },
+  statLabel: { color: Brand.muted, fontSize: 12, fontWeight: '900' },
   statValue: { color: Brand.ink, fontSize: 23, lineHeight: 29, fontWeight: '900', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-  statNote: { color: '#87979B', fontSize: 11 },
+  statNote: { color: Brand.muted, fontSize: 11, fontWeight: '600' },
   contentGrid: { gap: 16 },
   contentGridDesktop: { flexDirection: 'row', alignItems: 'stretch' },
-  chartCard: { flex: 1.35, gap: 20 },
+  chartCard: { flex: 1.35, gap: 20, borderRadius: 8, backgroundColor: Brand.white, boxShadow: '6px 6px 0 #242424' },
   cardHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' },
-  cardTitle: { color: Brand.ink, fontSize: 23, lineHeight: 29, fontWeight: '900', marginTop: 4 },
-  goalLabel: { color: Brand.water, fontSize: 12, fontWeight: '900' },
+  cardTitle: { color: Brand.ink, fontSize: 25, lineHeight: 29, fontWeight: '900', marginTop: 4, letterSpacing: -0.6 },
+  goalLabel: { color: Brand.ink, backgroundColor: Brand.sun, borderWidth: 1.5, borderColor: Brand.ink, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, fontSize: 11, fontWeight: '900' },
   chart: { height: 216, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 22 },
   barColumn: { flex: 1, alignItems: 'center', gap: 6 },
-  barValue: { color: '#789096', fontSize: 9, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  barTrack: { height: 160, width: '72%', maxWidth: 38, borderRadius: 12, backgroundColor: '#EDF3F1', justifyContent: 'flex-end', overflow: 'hidden' },
-  bar: { width: '100%', borderRadius: 12, backgroundColor: Brand.water },
+  barValue: { color: Brand.muted, fontSize: 9, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  barTrack: { height: 160, width: '72%', maxWidth: 38, borderRadius: 5, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: Brand.paper, justifyContent: 'flex-end', overflow: 'hidden' },
+  bar: { width: '100%', backgroundColor: Brand.water, borderTopWidth: 1.5, borderTopColor: Brand.ink },
   barReached: { backgroundColor: Brand.green },
   barDay: { color: Brand.ink, fontSize: 11, fontWeight: '800' },
   legendRow: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { color: '#73878B', fontSize: 11 },
+  legendDot: { width: 10, height: 10, borderRadius: 2, borderWidth: 1, borderColor: Brand.ink },
+  legendText: { color: Brand.muted, fontSize: 11, fontWeight: '700' },
   insightColumn: { flex: 0.8, gap: 16 },
-  positiveCard: { flex: 1, gap: 10, backgroundColor: '#EAF8F2' },
-  correlationCard: { flex: 1.15, gap: 10 },
-  positiveNumber: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.greenDark },
+  positiveCard: { flex: 1, gap: 10, backgroundColor: Brand.mint, borderRadius: 8, boxShadow: '5px 5px 0 #F45D4C' },
+  correlationCard: { flex: 1.15, gap: 10, borderRadius: 8 },
+  positiveNumber: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: Brand.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.green },
   positiveNumberText: { color: Brand.white, fontSize: 24, fontWeight: '900' },
   insightTitle: { color: Brand.ink, fontSize: 20, lineHeight: 26, fontWeight: '900' },
-  insightBody: { color: '#567076', fontSize: 14, lineHeight: 21 },
-  disclaimer: { padding: 10, borderRadius: 12, backgroundColor: '#F2F5F4' },
-  disclaimerText: { color: '#6D7F83', fontSize: 11, lineHeight: 16, fontWeight: '600' },
-  nextCard: { flexDirection: 'row', alignItems: 'center', gap: 17, borderLeftWidth: 5, borderLeftColor: Brand.sun },
-  nextIndex: { width: 54, height: 54, borderRadius: 17, backgroundColor: '#FFF0DF', alignItems: 'center', justifyContent: 'center' },
-  nextIndexText: { color: '#8D561F', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  insightBody: { color: Brand.ink, fontSize: 14, lineHeight: 21, fontWeight: '600' },
+  disclaimer: { padding: 10, borderRadius: 6, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: Brand.paper },
+  disclaimerText: { color: Brand.muted, fontSize: 11, lineHeight: 16, fontWeight: '700' },
+  nextCard: { flexDirection: 'row', alignItems: 'center', gap: 17, backgroundColor: Brand.sun, borderRadius: 8, boxShadow: '6px 6px 0 #08A6AD' },
+  nextIndex: { width: 58, height: 58, borderRadius: 8, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.coral, alignItems: 'center', justifyContent: 'center' },
+  nextIndexText: { color: Brand.white, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   nextCopy: { flex: 1, gap: 4 },
   nextTitle: { color: Brand.ink, fontSize: 17, fontWeight: '900' },
-  nextBody: { color: '#5C7378', fontSize: 13, lineHeight: 20 },
+  nextBody: { color: Brand.ink, fontSize: 13, lineHeight: 20, fontWeight: '600' },
 });

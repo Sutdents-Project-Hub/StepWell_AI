@@ -125,12 +125,12 @@ export function RecordScreen({
     <View style={styles.page}>
       <View style={styles.heading}>
         <Eyebrow>Log what is real</Eyebrow>
-        <Text accessibilityRole="header" style={styles.title}>留下現在，不必寫健康日記</Text>
+        <Text accessibilityRole="header" style={[styles.title, !desktop && styles.titleMobile]}>留下現在，不必寫健康日記</Text>
         <Text style={styles.subtitle}>選一種類型、一個數字就完成。照片辨識永遠要經過你的確認。</Text>
       </View>
 
       <View style={[styles.layout, desktop && styles.layoutDesktop]}>
-        <View style={styles.categoryRail} accessibilityRole="radiogroup">
+        <View style={[styles.categoryRail, !desktop && styles.categoryRailMobile]} accessibilityRole="radiogroup">
           {categories.map((item) => (
             <Pressable
               key={item.id}
@@ -140,6 +140,7 @@ export function RecordScreen({
               onPress={() => selectCategory(item.id)}
               style={({ pressed }) => [
                 styles.categoryCard,
+                !desktop && styles.categoryCardMobile,
                 category === item.id && styles.categoryCardSelected,
                 pressed && styles.pressed,
               ]}>
@@ -246,41 +247,44 @@ export function RecordScreen({
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 24 },
+  page: { gap: 28 },
   heading: { gap: 7 },
-  title: { color: Brand.ink, fontSize: 34, lineHeight: 41, fontWeight: '900', letterSpacing: -1.1 },
-  subtitle: { color: '#5E757B', fontSize: 15, lineHeight: 23 },
-  layout: { gap: 16 },
+  title: { color: Brand.ink, fontSize: 42, lineHeight: 46, fontWeight: '900', letterSpacing: -1.8 },
+  titleMobile: { fontSize: 34, lineHeight: 39, letterSpacing: -1.1 },
+  subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
+  layout: { gap: 20 },
   layoutDesktop: { flexDirection: 'row', alignItems: 'flex-start' },
-  categoryRail: { gap: 9, flexBasis: 280 },
-  categoryCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.white, borderWidth: 1, borderColor: Brand.line, padding: 13, borderRadius: 18 },
-  categoryCardSelected: { borderColor: Brand.green, backgroundColor: '#EFF9F5' },
-  categorySymbol: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#EAF0EE', alignItems: 'center', justifyContent: 'center' },
-  categorySymbolSelected: { backgroundColor: Brand.greenDark },
+  categoryRail: { gap: 11, flexBasis: 288 },
+  categoryRailMobile: { flexDirection: 'row', flexWrap: 'wrap' },
+  categoryCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.white, borderWidth: 2, borderColor: Brand.line, padding: 13, borderRadius: 8, boxShadow: '4px 4px 0 #242424' },
+  categoryCardMobile: { flexBasis: 150, flexGrow: 1 },
+  categoryCardSelected: { borderColor: Brand.ink, backgroundColor: Brand.sun, boxShadow: '4px 4px 0 #F45D4C' },
+  categorySymbol: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: Brand.mint, alignItems: 'center', justifyContent: 'center' },
+  categorySymbolSelected: { backgroundColor: Brand.green },
   categorySymbolText: { color: Brand.ink, fontWeight: '900' },
   categorySymbolTextSelected: { color: Brand.white },
   categoryCopy: { flex: 1, gap: 2 },
   categoryLabel: { color: Brand.ink, fontSize: 15, fontWeight: '900' },
-  categoryDescription: { color: '#71858A', fontSize: 11, lineHeight: 15 },
-  formCard: { flex: 1, gap: 20 },
-  formHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
-  formTitle: { color: Brand.ink, fontSize: 24, lineHeight: 31, fontWeight: '900', marginTop: 4 },
+  categoryDescription: { color: Brand.muted, fontSize: 11, lineHeight: 15, fontWeight: '600' },
+  formCard: { flex: 1, gap: 20, borderRadius: 8, borderTopWidth: 10, borderTopColor: Brand.coral, boxShadow: '6px 6px 0 #242424' },
+  formHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' },
+  formTitle: { color: Brand.ink, fontSize: 26, lineHeight: 31, fontWeight: '900', marginTop: 4, letterSpacing: -0.7 },
   optionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   fieldGroup: { gap: 10 },
   fieldLabel: { color: Brand.ink, fontSize: 14, lineHeight: 20, fontWeight: '900' },
-  helper: { color: '#71858A', fontSize: 12, lineHeight: 18 },
-  photoSection: { gap: 12, paddingTop: 18, borderTopWidth: 1, borderTopColor: Brand.line },
+  helper: { color: Brand.muted, fontSize: 12, lineHeight: 18, fontWeight: '600' },
+  photoSection: { gap: 12, paddingTop: 18, borderTopWidth: 2, borderTopColor: Brand.line },
   photoHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   photoButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   buttonGrow: { flexGrow: 1 },
-  preview: { width: '100%', height: 230, borderRadius: 18, backgroundColor: '#EAF0EE' },
-  photoMessage: { color: Brand.ink, backgroundColor: '#EFF6F4', borderRadius: 12, padding: 12, fontSize: 13, lineHeight: 19 },
-  analysisBox: { gap: 10, padding: 15, backgroundColor: Brand.waterSoft, borderRadius: 18 },
+  preview: { width: '100%', height: 230, borderRadius: 8, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.mint },
+  photoMessage: { color: Brand.ink, backgroundColor: Brand.mint, borderRadius: 6, borderWidth: 1.5, borderColor: Brand.ink, padding: 12, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  analysisBox: { gap: 10, padding: 15, backgroundColor: Brand.waterSoft, borderRadius: 8, borderWidth: 2, borderColor: Brand.ink },
   analysisNumberRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   analysisNumber: { color: Brand.ink, fontSize: 32, lineHeight: 36, fontWeight: '900' },
-  analysisAmount: { color: Brand.water, fontSize: 16, fontWeight: '900' },
-  summaryBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 15, borderRadius: 16, backgroundColor: '#F1F6F4' },
-  summaryLabel: { color: '#60777C', fontSize: 13, fontWeight: '700' },
+  analysisAmount: { color: Brand.greenDark, fontSize: 16, fontWeight: '900' },
+  summaryBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 15, borderRadius: 7, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.mint },
+  summaryLabel: { color: Brand.ink, fontSize: 13, fontWeight: '800' },
   summaryValue: { color: Brand.ink, fontSize: 19, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.78, transform: [{ translateX: 2 }, { translateY: 2 }] },
 });
