@@ -33,8 +33,11 @@ services:
       DB_NAME: ${POSTGRES_DB:-stepwell}
       DB_USER: ${POSTGRES_USER:-stepwell}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_USER: ${APP_DB_USER:-stepwell_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
       DATABASE_SSL: "false"
-      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN is required}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-2}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       AI_BASE_URL: ${AI_BASE_URL:-https://liangjiewis.com/v1}
       AI_API_KEY: ${AI_API_KEY:-}

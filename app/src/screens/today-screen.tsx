@@ -48,7 +48,7 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
           <Text style={styles.subtitle}>不必一次變完美。今天先完成一個做得到的小行動。</Text>
         </View>
         <StatusBadge tone={data.meta.offline ? 'amber' : data.meta.aiConfigured ? 'green' : 'neutral'}>
-          {data.meta.offline ? '離線示範' : data.meta.aiConfigured ? '量界 AI 已連線' : '安全規則模式'}
+          {data.meta.offline ? '離線示範' : data.meta.aiConfigured ? '量界 AI 已設定' : '安全規則模式'}
         </StatusBadge>
       </View>
 
@@ -76,27 +76,42 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
             <Text style={styles.reasonLabel}>為什麼是現在</Text>
             <Text style={styles.reasonText}>{data.recommendation.reason}</Text>
           </View>
-          <View style={styles.actionButtons}>
-            <ActionButton
-              label="現在完成"
-              loading={busy}
-              onPress={() => void respond('done-now')}
-              style={styles.actionButtonGrow}
-            />
-            <ActionButton
-              label="10 分鐘後"
-              kind="secondary"
-              disabled={busy}
-              onPress={() => void respond('remind-later')}
-              style={styles.actionButtonGrow}
-            />
-          </View>
-          <ActionButton
-            label={`今天降低目標：${data.recommendation.reducedLabel}`}
-            kind="quiet"
-            disabled={busy}
-            onPress={() => void respond('reduce-goal')}
-          />
+          {data.recommendation.status && data.recommendation.status !== 'pending' ? (
+            <View accessible accessibilityLiveRegion="polite" style={styles.respondedBox}>
+              <Text style={styles.respondedTitle}>
+                {data.recommendation.status === 'done-now'
+                  ? '這一步完成了'
+                  : data.recommendation.status === 'remind-later'
+                    ? '已安排稍後處理'
+                    : '今天已換成更小的一步'}
+              </Text>
+              <Text style={styles.respondedText}>你的選擇已記錄，不需要重複點擊。</Text>
+            </View>
+          ) : (
+            <>
+              <View style={styles.actionButtons}>
+                <ActionButton
+                  label="現在完成"
+                  loading={busy}
+                  onPress={() => void respond('done-now')}
+                  style={styles.actionButtonGrow}
+                />
+                <ActionButton
+                  label="10 分鐘後"
+                  kind="secondary"
+                  disabled={busy}
+                  onPress={() => void respond('remind-later')}
+                  style={styles.actionButtonGrow}
+                />
+              </View>
+              <ActionButton
+                label={`今天降低目標：${data.recommendation.reducedLabel}`}
+                kind="quiet"
+                disabled={busy}
+                onPress={() => void respond('reduce-goal')}
+              />
+            </>
+          )}
         </Surface>
       </View>
 
@@ -167,7 +182,7 @@ const styles = StyleSheet.create({
   title: { color: Brand.ink, fontSize: 44, lineHeight: 47, fontWeight: '900', letterSpacing: -2 },
   titleMobile: { fontSize: 35, lineHeight: 39, letterSpacing: -1.2 },
   subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
-  heroGrid: { gap: 18 },
+  heroGrid: { gap: 18, flexDirection: 'column-reverse' },
   heroGridDesktop: { flexDirection: 'row', alignItems: 'stretch' },
   hydrationCard: { flex: 1.05, flexDirection: 'row', justifyContent: 'space-between', gap: 16, overflow: 'hidden', backgroundColor: Brand.green, borderRadius: 8, boxShadow: '7px 7px 0 #242424' },
   hydrationCardMobile: { flexDirection: 'column', alignItems: 'center' },
@@ -185,6 +200,9 @@ const styles = StyleSheet.create({
   reasonText: { color: Brand.ink, fontSize: 13, lineHeight: 19 },
   actionButtons: { flexDirection: 'row', gap: 10 },
   actionButtonGrow: { flex: 1 },
+  respondedBox: { gap: 3, padding: 13, borderRadius: 7, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.mint },
+  respondedTitle: { color: Brand.ink, fontSize: 14, lineHeight: 20, fontWeight: '900' },
+  respondedText: { color: Brand.muted, fontSize: 12, lineHeight: 18, fontWeight: '700' },
   sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
   sectionHeadingCompact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   sectionTitle: { color: Brand.ink, fontSize: 25, lineHeight: 29, fontWeight: '900', marginTop: 4, letterSpacing: -0.7 },

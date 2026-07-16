@@ -33,6 +33,9 @@ npm run build-web
 - 匿名 installation id 保存在 AsyncStorage。這適合競賽 demo，不是正式登入。
 - AI 估算會顯示信心程度並允許人工更正；原始圖片不留在 StepWell server。
 - API 不可用時可進入明確標示的本機 demo，不會把 fallback 說成已同步資料。
+- Native「10 分鐘後」提醒會避開設定的安靜時段；Web 只保存回應，不假裝建立系統通知。
+- 離線刪除 server 資料失敗時，App 只保存舊匿名 id 並在下次啟動重試；本機畫面立即換成新的 installation id。
+- Web static export 設定繁體中文 `lang`、產品 title 與 description；導覽切頁會回到內容頂端。
 
 ## 視覺系統
 

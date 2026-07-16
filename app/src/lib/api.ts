@@ -9,11 +9,13 @@ type ApiError = { error?: { message?: string } };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
+  const timeout = setTimeout(() => controller.abort(), 25_000);
   try {
+    const headers = new Headers(init?.headers);
+    if (init?.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
-      headers: { 'content-type': 'application/json', ...init?.headers },
+      headers,
       signal: controller.signal,
     });
     if (!response.ok) {

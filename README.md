@@ -24,7 +24,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 - 相機／相簿圖片壓縮後送至後端，由量界智算相容 API 估算飲品種類、液面比例與信心值；結果必須由使用者確認。
 - PostgreSQL 保存 profile、事件、建議與回應，原始圖片不落地。
 - 規則引擎先選安全且可解釋的微行動，AI 只潤飾文字；AI 無設定或失敗時仍有固定模板可用。
-- 七日飲水趨勢、完成率、正向進步與非因果聲明。
+- 七日飲水趨勢、四項生活摘要、以配對資料計算的描述性比較與非因果聲明。
 - 本機稍後提醒、安靜時段、demo 資料重建與資料刪除。
 
 ## 架構
@@ -48,7 +48,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 
 ```bash
 cp .env.example .env
-# 編輯 .env，至少設定 POSTGRES_PASSWORD；AI 金鑰可先留空測試 fallback
+# 編輯 .env，至少設定不同的 POSTGRES_PASSWORD、APP_DB_PASSWORD；AI 可先留空測試 fallback
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 ```
 
@@ -62,13 +62,14 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml down
 
 ## 分開開發
 
-API 需要可用的 PostgreSQL。可只用 Docker 啟動資料庫，再分別啟動兩個 Node 專案。
+API 需要可用的 PostgreSQL。可只用 Docker 啟動資料庫，再分別啟動兩個 Node 專案；本機第一次先用管理角色執行 provision，之後把 `backend/.env` 的 `DATABASE_URL` 改成 App role 再啟動 server。
 
 ```bash
 cd backend
 cp .env.example .env
 npm ci
-npm run db:migrate
+npm run db:provision
+# 將 DATABASE_URL 改為 stepwell_app 連線後：
 npm run dev
 ```
 
@@ -97,7 +98,7 @@ npm run build-web
 
 1. 將 repository 接到 Coolify，建立 Docker Compose resource，指定根目錄 `docker-compose.yml`。
 2. 只把公開網域綁到 `web` service 的 port `80`；`api` 與 `postgres` 保持私有。
-3. 將根目錄 `.env.example` 的變數加入 Coolify。正式環境至少更換強密碼、設定 `CORS_ORIGIN=https://你的網域`，並填入量界智算金鑰與實際模型 ID。
+3. 將根目錄 `.env.example` 的變數加入 Coolify。正式環境設定彼此不同的管理／App DB 強密碼、`CORS_ORIGIN=https://你的網域`、正確的 `TRUST_PROXY_HOPS`，並填入量界智算金鑰與實際模型 ID。
 4. 部署後檢查 `https://你的網域/api/health`，再測試建立紀錄與七日摘要。
 5. 為 PostgreSQL volume 設定定期備份並實際演練還原。
 

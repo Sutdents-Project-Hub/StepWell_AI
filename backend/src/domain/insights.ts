@@ -55,6 +55,24 @@ export function buildInsights(events: WellnessEvent[], now = new Date()): Insigh
   ).length;
   const latestWater = daily.at(-1)?.waterMl ?? 0;
   const previousWater = daily.at(-2)?.waterMl ?? 0;
+  const pairedMoodAndSedentary = daily
+    .filter((item) => item.moodScore !== null && item.sedentaryMinutes > 0)
+    .sort((left, right) => left.sedentaryMinutes - right.sedentaryMinutes);
+  let correlation =
+    "至少需要 4 天同時包含心情與久坐紀錄，StepWell 才會比較兩者，避免用太少資料下結論。";
+
+  if (pairedMoodAndSedentary.length >= 4) {
+    const midpoint = Math.floor(pairedMoodAndSedentary.length / 2);
+    const lowerSedentary = pairedMoodAndSedentary.slice(0, midpoint);
+    const higherSedentary = pairedMoodAndSedentary.slice(midpoint);
+    const lowerMood = average(lowerSedentary.map((item) => item.moodScore as number)) ?? 0;
+    const higherMood = average(higherSedentary.map((item) => item.moodScore as number)) ?? 0;
+    const difference = Math.abs(lowerMood - higherMood);
+    correlation =
+      difference < 0.2
+        ? `在 ${pairedMoodAndSedentary.length} 天配對紀錄中，久坐較少與較多日的平均心情接近（${lowerMood}／${higherMood} 分）。這是描述性比較，不代表因果。`
+        : `在 ${pairedMoodAndSedentary.length} 天配對紀錄中，久坐較少日的平均心情為 ${lowerMood} 分，較多日為 ${higherMood} 分。這是描述性比較，不代表因果。`;
+  }
 
   return {
     daily,
@@ -67,10 +85,7 @@ export function buildInsights(events: WellnessEvent[], now = new Date()): Insigh
       latestWater >= previousWater && latestWater > 0
         ? `今天目前比昨天多記錄 ${latestWater - previousWater} ml，正在穩定累積。`
         : "願意記下現在的狀態，就是下一個小改變的開始。",
-    correlation:
-      dataDays >= 4
-        ? "這週有記錄短休息的日子，心情分數通常也較完整；這是生活紀錄中的關聯，不代表因果。"
-        : "再累積幾天資料後，StepWell 才會顯示跨習慣關聯，避免用太少資料下結論。",
+    correlation,
     dataDays,
   };
 }

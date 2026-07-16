@@ -1,10 +1,8 @@
 import { buildApp } from "./app";
 import { config } from "./config";
 import { pool } from "./infrastructure/database";
-import { runMigrations } from "./migrate";
 
 async function start() {
-  await runMigrations();
   const app = await buildApp();
 
   const shutdown = async (signal: string) => {

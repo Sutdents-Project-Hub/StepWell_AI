@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -33,11 +33,17 @@ export function StepWellApp() {
   const { data, loading, error, notice, clearNotice, refresh } = useStepWell();
   const [section, setSection] = useState<Section>('today');
   const [recordCategory, setRecordCategory] = useState<Category>('water');
+  const scrollRef = useRef<ScrollView>(null);
   const desktop = width >= 960;
+
+  const navigate = (next: Section) => {
+    setSection(next);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
+  };
 
   const openLog = (category: Category) => {
     setRecordCategory(category);
-    setSection('record');
+    navigate('record');
   };
 
   if (loading && !data) {
@@ -63,7 +69,7 @@ export function StepWellApp() {
                   item={item}
                   selected={section === item.id}
                   desktop
-                  onPress={() => setSection(item.id)}
+                  onPress={() => navigate(item.id)}
                 />
               ))}
             </View>
@@ -104,16 +110,17 @@ export function StepWellApp() {
           )}
 
           <ScrollView
+            ref={scrollRef}
             style={styles.scroll}
             contentContainerStyle={[
               styles.content,
-              !desktop && { paddingBottom: 92 + insets.bottom },
+              !desktop && { paddingBottom: 200 + insets.bottom },
             ]}
             keyboardShouldPersistTaps="handled"
             refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refresh()} tintColor={Brand.green} />}>
             {section === 'today' && <TodayScreen onLog={openLog} />}
             {section === 'record' && (
-              <RecordScreen key={recordCategory} initialCategory={recordCategory} onDone={() => setSection('today')} />
+              <RecordScreen key={recordCategory} initialCategory={recordCategory} onDone={() => navigate('today')} />
             )}
             {section === 'insights' && <InsightsScreen />}
             {section === 'settings' && <SettingsScreen />}
@@ -128,7 +135,7 @@ export function StepWellApp() {
                   key={item.id}
                   item={item}
                   selected={section === item.id}
-                  onPress={() => setSection(item.id)}
+                  onPress={() => navigate(item.id)}
                 />
               ))}
             </View>
@@ -211,7 +218,7 @@ const styles = StyleSheet.create({
   navSymbol: { width: 32, height: 32, borderRadius: 8, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center' },
   navSymbolSelected: { backgroundColor: Brand.green },
   navSymbolText: { color: Brand.ink, fontSize: 12, fontWeight: '900' },
-  navSymbolTextSelected: { color: Brand.white },
+  navSymbolTextSelected: { color: Brand.ink },
   desktopNavLabel: { color: Brand.muted, fontSize: 14, fontWeight: '900' },
   navLabelSelected: { color: Brand.ink },
   sidebarFoot: { marginTop: 'auto', borderWidth: 2, borderColor: Brand.ink, borderRadius: 9, padding: 13, gap: 6, backgroundColor: Brand.mint, boxShadow: '4px 4px 0 #242424' },
@@ -229,9 +236,9 @@ const styles = StyleSheet.create({
   retryButton: { paddingHorizontal: 13, paddingVertical: 9, backgroundColor: Brand.white, borderWidth: 1.5, borderColor: Brand.ink, borderRadius: 999 },
   retryText: { color: Brand.ink, fontSize: 11, fontWeight: '900' },
   noticeBanner: { marginHorizontal: 20, marginTop: 14, maxWidth: MaxContentWidth, alignSelf: 'center', width: '90%', borderRadius: 8, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.green, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: '4px 4px 0 #FFD44F' },
-  noticeText: { flex: 1, color: Brand.white, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  noticeText: { flex: 1, color: Brand.ink, fontSize: 12, lineHeight: 18, fontWeight: '800' },
   noticeClose: { paddingHorizontal: 10, paddingVertical: 7 },
-  noticeCloseText: { color: Brand.sun, fontSize: 11, fontWeight: '900' },
+  noticeCloseText: { color: Brand.ink, fontSize: 11, fontWeight: '900' },
   mobileNavWrap: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: Brand.white, borderTopWidth: 2, borderTopColor: Brand.line, paddingHorizontal: 10, paddingTop: 7 },
   mobileNav: { flexDirection: 'row', justifyContent: 'space-around' },
   mobileNavButton: { minWidth: 68, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 8 },

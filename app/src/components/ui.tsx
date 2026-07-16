@@ -33,10 +33,11 @@ export function ActionButton({
 }) {
   return (
     <Pressable
+      {...props}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? label}
+      accessibilityState={{ disabled: Boolean(loading || props.disabled), busy: loading }}
       disabled={loading || props.disabled}
-      {...props}
       style={({ pressed }) => [
         styles.button,
         kind === 'primary' && styles.buttonPrimary,
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   eyebrow: {
-    color: Brand.coral,
+    color: Brand.greenDark,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '900',
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
   buttonQuiet: { backgroundColor: Brand.white, boxShadow: '4px 4px 0 #08A6AD' },
   buttonDanger: { backgroundColor: '#FFE6E0', boxShadow: '4px 4px 0 #F45D4C' },
   buttonText: { color: Brand.ink, fontSize: 14, lineHeight: 20, fontWeight: '900' },
-  buttonTextPrimary: { color: Brand.white },
+  buttonTextPrimary: { color: Brand.ink },
   buttonTextDanger: { color: Brand.danger },
   pressed: { opacity: 0.78, transform: [{ translateX: 2 }, { translateY: 2 }] },
   disabled: { opacity: 0.48 },

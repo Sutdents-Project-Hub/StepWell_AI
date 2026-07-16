@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
 import { pool, query } from "./database";
 import type { Profile, Recommendation, WellnessEvent } from "../domain/types";
 
@@ -141,57 +142,71 @@ export async function insertEvent(input: {
   return mapEvent(result.rows[0]);
 }
 
-export async function seedDemoEvents(userId: string, force = false): Promise<boolean> {
-  const profile = await ensureProfile(userId);
-  const count = await query<{ count: string }>(
-    "SELECT COUNT(*)::text AS count FROM wellness_events WHERE user_id = $1",
-    [userId],
-  );
-  if (!force && (profile.demoSeeded || Number(count.rows[0]?.count ?? 0) > 0)) return false;
+async function insertDemoEvents(client: PoolClient, userId: string) {
+  for (let day = 6; day >= 0; day -= 1) {
+    const date = new Date();
+    date.setUTCHours(7, 30, 0, 0);
+    date.setUTCDate(date.getUTCDate() - day);
+    const water = 900 + (6 - day) * 110 + (day % 2) * 120;
+    const sleep = 370 + (day % 3) * 35;
+    const mood = 3 + (day % 3) * 0.5;
+    const sedentary = 180 - (6 - day) * 8;
+    const records = [
+      ["water", water, { containerCapacityMl: 600 }],
+      ["sleep", sleep, { quality: Math.min(5, Math.round(mood)) }],
+      ["mood", mood, {}],
+      ["activity", sedentary, { kind: "sedentary" }],
+    ] as const;
 
+    for (const [category, value, metadata] of records) {
+      await client.query(
+        `INSERT INTO wellness_events
+             (id, user_id, category, value, metadata, source, occurred_at)
+           VALUES ($1, $2, $3, $4, $5::jsonb, 'demo-seed', $6)`,
+        [randomUUID(), userId, category, value, JSON.stringify(metadata), date.toISOString()],
+      );
+    }
+
+    if (day % 2 === 0) {
+      const drinkTime = new Date(date);
+      drinkTime.setUTCHours(13, 20, 0, 0);
+      await client.query(
+        `INSERT INTO wellness_events
+             (id, user_id, category, value, metadata, source, occurred_at)
+           VALUES ($1, $2, 'drink', 500, $3::jsonb, 'demo-seed', $4)`,
+        [
+          randomUUID(),
+          userId,
+          JSON.stringify({ drinkType: "tea", sweetness: day === 0 ? "unsweetened" : "half" }),
+          drinkTime.toISOString(),
+        ],
+      );
+    }
+  }
+}
+
+export async function seedDemoEvents(userId: string): Promise<boolean> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    for (let day = 6; day >= 0; day -= 1) {
-      const date = new Date();
-      date.setUTCHours(7, 30, 0, 0);
-      date.setUTCDate(date.getUTCDate() - day);
-      const water = 900 + (6 - day) * 110 + (day % 2) * 120;
-      const sleep = 370 + (day % 3) * 35;
-      const mood = 3 + (day % 3) * 0.5;
-      const sedentary = 180 - (6 - day) * 8;
-      const records = [
-        ["water", water, { containerCapacityMl: 600 }],
-        ["sleep", sleep, { quality: Math.min(5, Math.round(mood)) }],
-        ["mood", mood, {}],
-        ["activity", sedentary, { kind: "sedentary" }],
-      ] as const;
-
-      for (const [category, value, metadata] of records) {
-        await client.query(
-          `INSERT INTO wellness_events
-             (id, user_id, category, value, metadata, source, occurred_at)
-           VALUES ($1, $2, $3, $4, $5::jsonb, 'demo-seed', $6)`,
-          [randomUUID(), userId, category, value, JSON.stringify(metadata), date.toISOString()],
-        );
-      }
-
-      if (day % 2 === 0) {
-        const drinkTime = new Date(date);
-        drinkTime.setUTCHours(13, 20, 0, 0);
-        await client.query(
-          `INSERT INTO wellness_events
-             (id, user_id, category, value, metadata, source, occurred_at)
-           VALUES ($1, $2, 'drink', 500, $3::jsonb, 'demo-seed', $4)`,
-          [
-            randomUUID(),
-            userId,
-            JSON.stringify({ drinkType: "tea", sweetness: day === 0 ? "unsweetened" : "half" }),
-            drinkTime.toISOString(),
-          ],
-        );
-      }
+    await client.query(
+      "INSERT INTO profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
+      [userId],
+    );
+    const profile = await client.query<{ demo_seeded: boolean }>(
+      "SELECT demo_seeded FROM profiles WHERE user_id = $1 FOR UPDATE",
+      [userId],
+    );
+    const count = await client.query<{ count: string }>(
+      "SELECT COUNT(*)::text AS count FROM wellness_events WHERE user_id = $1",
+      [userId],
+    );
+    if (profile.rows[0]?.demo_seeded || Number(count.rows[0]?.count ?? 0) > 0) {
+      await client.query("COMMIT");
+      return false;
     }
+
+    await insertDemoEvents(client, userId);
     await client.query(
       "UPDATE profiles SET demo_seeded = TRUE, updated_at = NOW() WHERE user_id = $1",
       [userId],
@@ -207,7 +222,7 @@ export async function seedDemoEvents(userId: string, force = false): Promise<boo
 }
 
 export async function saveRecommendation(recommendation: Recommendation) {
-  await query(
+  const result = await query<{ status: string }>(
     `INSERT INTO recommendations
        (id, user_id, action_id, title, body, reason, duration_minutes,
         reduced_label, provider, created_at)
@@ -220,7 +235,12 @@ export async function saveRecommendation(recommendation: Recommendation) {
        duration_minutes = EXCLUDED.duration_minutes,
        reduced_label = EXCLUDED.reduced_label,
        provider = EXCLUDED.provider,
-       updated_at = NOW()`,
+       status = CASE
+         WHEN recommendations.action_id = EXCLUDED.action_id THEN recommendations.status
+         ELSE 'pending'
+       END,
+       updated_at = NOW()
+     RETURNING status`,
     [
       recommendation.id,
       recommendation.userId,
@@ -234,6 +254,7 @@ export async function saveRecommendation(recommendation: Recommendation) {
       recommendation.createdAt,
     ],
   );
+  return result.rows[0]?.status ?? "pending";
 }
 
 export async function saveRecommendationResponse(input: {
@@ -245,25 +266,61 @@ export async function saveRecommendationResponse(input: {
   const remindAt = input.remindAfterMinutes
     ? new Date(Date.now() + input.remindAfterMinutes * 60_000).toISOString()
     : null;
-  await query(
-    `INSERT INTO recommendation_responses
-       (id, recommendation_id, user_id, response, remind_at)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [randomUUID(), input.recommendationId, input.userId, input.response, remindAt],
-  );
-  await query("UPDATE recommendations SET status = $2, updated_at = NOW() WHERE id = $1", [
-    input.recommendationId,
-    input.response,
-  ]);
-  return { remindAt };
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const owned = await client.query(
+      "SELECT 1 FROM recommendations WHERE id = $1 AND user_id = $2 FOR UPDATE",
+      [input.recommendationId, input.userId],
+    );
+    if (!owned.rowCount) {
+      const error = new Error("recommendation not found");
+      Object.assign(error, { statusCode: 404, code: "recommendation_not_found" });
+      throw error;
+    }
+    await client.query(
+      `INSERT INTO recommendation_responses
+         (id, recommendation_id, user_id, response, remind_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [randomUUID(), input.recommendationId, input.userId, input.response, remindAt],
+    );
+    await client.query(
+      "UPDATE recommendations SET status = $3, updated_at = NOW() WHERE id = $1 AND user_id = $2",
+      [input.recommendationId, input.userId, input.response],
+    );
+    await client.query("COMMIT");
+    return { remindAt };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function resetDemoData(userId: string) {
-  await ensureProfile(userId);
-  await query("DELETE FROM recommendations WHERE user_id = $1", [userId]);
-  await query("DELETE FROM wellness_events WHERE user_id = $1", [userId]);
-  await query("UPDATE profiles SET demo_seeded = FALSE WHERE user_id = $1", [userId]);
-  await seedDemoEvents(userId, true);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      "INSERT INTO profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
+      [userId],
+    );
+    await client.query("SELECT 1 FROM profiles WHERE user_id = $1 FOR UPDATE", [userId]);
+    await client.query("DELETE FROM recommendations WHERE user_id = $1", [userId]);
+    await client.query("DELETE FROM wellness_events WHERE user_id = $1", [userId]);
+    await insertDemoEvents(client, userId);
+    await client.query(
+      "UPDATE profiles SET demo_seeded = TRUE, updated_at = NOW() WHERE user_id = $1",
+      [userId],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function deleteUser(userId: string) {

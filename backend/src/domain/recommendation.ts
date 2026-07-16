@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Insights, Profile, Recommendation } from "./types";
 
 type ActionTemplate = Omit<Recommendation, "id" | "userId" | "createdAt" | "provider">;
@@ -59,9 +60,10 @@ export function chooseRecommendation(
   }
 
   const date = now.toISOString().slice(0, 10).replaceAll("-", "");
+  const anonymousKey = createHash("sha256").update(userId).digest("hex").slice(0, 16);
   return {
     ...action,
-    id: `rec_${date}_${userId}`,
+    id: `rec_${date}_${anonymousKey}`,
     userId,
     provider: "rule",
     createdAt: now.toISOString(),

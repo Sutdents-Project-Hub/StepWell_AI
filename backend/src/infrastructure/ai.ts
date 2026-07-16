@@ -51,6 +51,23 @@ const polishedSchema = z.object({
   body: z.string().min(4).max(100),
 });
 
+const unsafeHealthClaim =
+  /診斷|治療|治癒|病|症|癌|糖尿病|高血壓|脫水|肥胖|失眠|藥物|服藥|醫囑|醫療風險|健康風險|罹患/;
+
+function numericClaims(text: string) {
+  return text.match(/\d+(?:\.\d+)?|[零一二兩三四五六七八九十百千萬億]+(?:分鐘|小時|毫升|ml|杯|次)/gi) ?? [];
+}
+
+export function isSafePolish(
+  polished: z.infer<typeof polishedSchema>,
+  recommendation: Recommendation,
+) {
+  const output = `${polished.title} ${polished.body}`;
+  if (unsafeHealthClaim.test(output)) return false;
+  const allowedClaims = new Set(numericClaims(`${recommendation.title} ${recommendation.body}`));
+  return numericClaims(output).every((claim) => allowedClaims.has(claim));
+}
+
 export async function polishRecommendation(
   recommendation: Recommendation,
   profile: Profile,
@@ -86,6 +103,7 @@ export async function polishRecommendation(
       config.AI_MODEL,
     );
     const polished = polishedSchema.parse(parseJsonObject(content));
+    if (!isSafePolish(polished, recommendation)) return recommendation;
     return { ...recommendation, ...polished, provider: "liangjie-ai" };
   } catch {
     return recommendation;
@@ -143,6 +161,7 @@ export async function analyzeImage(
     const result = imageSchema.parse(parseJsonObject(content));
     return {
       ...result,
+      needsRetake: result.needsRetake || result.confidence < 0.6,
       estimatedAmountMl: Math.round(containerCapacityMl * result.fillRatio),
       provider: "liangjie-ai",
     };

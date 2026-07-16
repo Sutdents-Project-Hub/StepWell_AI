@@ -25,7 +25,7 @@ flowchart LR
 | `api` | `backend/Dockerfile`，Node.js 22 | 僅 Compose network | 無 | `GET /api/health`，包含 DB 狀態 |
 | `postgres` | `postgres:17-alpine` | 不綁公開網域／port | `stepwell-postgres` volume | `pg_isready` |
 
-`api` 等待資料庫 healthy，啟動時先執行所有 migration；`web` 等待 API healthy。若量界智算未設定，API health 仍可為 healthy，但會清楚回報 `fallback`，因為核心紀錄與規則功能仍可使用。
+`api` 等待資料庫 healthy。entrypoint 先以 `POSTGRES_USER` 管理角色執行 migration、建立／更新 `APP_DB_USER` 並授與既有／未來資料表所需 CRUD 權限，接著清除管理連線設定並以 App role 啟動 Fastify；`web` 等待 API healthy。若量界智算未設定，API health 仍可為 healthy，但會清楚回報 `fallback`。
 
 ## 為何採單一網域
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ## PostgreSQL
 
-關聯表包含 `profiles`、`wellness_events`、`recommendations`、`recommendation_responses`。所有使用者資料以匿名 `user_id` 隔離並設 cascade delete；事件時間另有索引供七日查詢。migration 位於 `backend/migrations/`，每次容器啟動只執行尚未套用的版本。
+關聯表包含 `profiles`、`wellness_events`、`recommendations`、`recommendation_responses`。所有使用者資料以匿名 `user_id` 關聯並設 cascade delete；匿名 id 不是 authentication，正式公開前仍需 token subject。事件時間另有索引供七日查詢。migration 位於 `backend/migrations/`，以 PostgreSQL advisory lock 防止同時啟動時重複套用。
 
 不用在本階段加入 Redis、queue、object storage 或 Kubernetes：目前流量與同步工作不需要，會增加故障點。原始圖片不保存，因此也不需要圖片 bucket。
 
@@ -63,4 +63,4 @@ Coolify 可直接從 repository 的 Docker Compose 建置 application；服務 h
 - 匿名 installation id 是競賽 demo 方案，不是身份驗證。知道他人 userId 理論上可存取資料，因此不應直接當正式公眾健康服務。
 - API 有 body schema、圖片 data URL 大小界線、rate limit、timeout、CORS 與安全錯誤 envelope。
 - 正式對外服務前需加入登入／token subject、同意與保留政策、集中式 log／metrics、濫用告警與還原演練。
-- `CORS_ORIGIN=*` 只適合本機或短期 demo；正式環境指定唯一 HTTPS 網域。
+- 正式環境必須指定 HTTPS `CORS_ORIGIN`；production 使用 `*` 會拒絕啟動。`TRUST_PROXY_HOPS` 必須等於 API 前的可信代理層數（預設 Coolify + Nginx 為 2，本機 Nginx 為 1）。

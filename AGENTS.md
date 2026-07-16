@@ -61,6 +61,7 @@
 ## Git 提交與推送安全
 
 - 只有使用者明確要求時才可 commit、push、建立 PR、merge、release 或部署；各項授權彼此獨立。
+- commit message 預設使用繁體中文，簡潔描述本次變更；只有使用者明確指定其他語言時才改用其他語言。
 - 在 commit／push 前檢查 staged、unstaged、untracked 與 diff，排除 API key、token、secret、password、private key、`.env`、憑證、個資、客戶資料、內部文件、合約、協議、報價與法務／商業文件。
 - 發現敏感內容時不得提交或推送：先從 staging 移除、更新 `.gitignore`，改用 `.env.example` 或 placeholder；已暴露金鑰需提醒輪替。
 - 不確定檔案性質時先詢問使用者。

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { eventCategories } from "./types";
 
 export const userIdSchema = z
   .string()
@@ -7,14 +6,57 @@ export const userIdSchema = z
   .max(80)
   .regex(/^[a-zA-Z0-9_-]+$/, "userId 格式不正確");
 
-export const eventInputSchema = z.object({
+const eventBase = {
   userId: userIdSchema,
-  category: z.enum(eventCategories),
-  value: z.number().finite().positive().max(10000),
-  metadata: z.record(z.string(), z.unknown()).default({}),
-  source: z.enum(["manual", "image-confirmed", "demo-seed"]).default("manual"),
+  source: z.enum(["manual", "image-confirmed"]).default("manual"),
   occurredAt: z.string().datetime().optional(),
-});
+};
+
+const analysisMetadata = {
+  containerCapacityMl: z.number().int().min(100).max(3000).optional(),
+  fillRatio: z.number().min(0).max(1).optional(),
+  confidence: z.number().min(0).max(1).optional(),
+  analysisKind: z.enum(["water", "sweet-drink", "unsweetened-drink", "unknown"]).optional(),
+  analysisProvider: z.enum(["liangjie-ai", "manual-fallback"]).optional(),
+};
+
+export const eventInputSchema = z.discriminatedUnion("category", [
+  z.object({
+    ...eventBase,
+    category: z.literal("water"),
+    value: z.number().int().min(1).max(3000),
+    metadata: z.object(analysisMetadata).strict().default({}),
+  }),
+  z.object({
+    ...eventBase,
+    category: z.literal("drink"),
+    value: z.number().int().min(1).max(3000),
+    metadata: z
+      .object({
+        ...analysisMetadata,
+        sweetness: z.enum(["unsweetened", "light", "half", "full"]),
+      })
+      .strict(),
+  }),
+  z.object({
+    ...eventBase,
+    category: z.literal("sleep"),
+    value: z.number().int().min(30).max(1440),
+    metadata: z.object({ quality: z.number().int().min(1).max(5).optional() }).strict().default({}),
+  }),
+  z.object({
+    ...eventBase,
+    category: z.literal("mood"),
+    value: z.number().int().min(1).max(5),
+    metadata: z.object({}).strict().default({}),
+  }),
+  z.object({
+    ...eventBase,
+    category: z.literal("activity"),
+    value: z.number().int().min(1).max(1440),
+    metadata: z.object({ kind: z.literal("sedentary") }).strict(),
+  }),
+]);
 
 export const profileInputSchema = z.object({
   userId: userIdSchema,

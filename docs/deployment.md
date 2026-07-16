@@ -5,7 +5,7 @@
 - 一台已安裝 Coolify 的 VPS、可用網域與 DNS 管理權限。
 - Git repository 能被 Coolify 讀取。
 - 量界智算 API key、文字模型 ID、視覺模型 ID。沒有 AI 設定也可先部署並驗證 fallback。
-- 一組至少 24 字元的隨機 PostgreSQL 密碼。
+- 兩組不同、至少 24 字元的隨機 PostgreSQL 密碼：管理角色與 App runtime role 各一組。
 
 ## 命名契約
 
@@ -30,10 +30,13 @@
 | 變數 | 正式值 | 注意事項 |
 |---|---|---|
 | `POSTGRES_DB` | `stepwell` 或自訂 | 建立後不要任意更名 |
-| `POSTGRES_USER` | 專用帳號 | 不用 `postgres` 超級帳號給 App |
-| `POSTGRES_PASSWORD` | 長隨機密碼 | secret，不提交 repository |
+| `POSTGRES_USER` | `stepwell_admin` | migration／授權管理角色；既有 volume 不任意更名 |
+| `POSTGRES_PASSWORD` | 長隨機密碼 A | 管理角色 secret，不提交 repository |
+| `APP_DB_USER` | `stepwell_app` | Fastify runtime 最小權限角色 |
+| `APP_DB_PASSWORD` | 長隨機密碼 B | 必須與管理密碼不同且至少 16 字元 |
 | `EXPO_PUBLIC_API_BASE_URL` | `/api` | Web build-time 公開值 |
 | `CORS_ORIGIN` | `https://stepwell.example.com` | 正式環境不要 `*` |
+| `TRUST_PROXY_HOPS` | 通常 `2` | Coolify proxy + Web Nginx；若拓樸不同需依實際可信代理數調整 |
 | `SEED_DEMO_DATA` | 決賽 `true`；正式可 `false` | 新匿名 user 是否自動取得合成資料 |
 | `AI_BASE_URL` | `https://liangjiewis.com/v1` | 可依 provider 文件調整 |
 | `AI_API_KEY` | 量界智算 key | server-side secret |
@@ -43,7 +46,7 @@
 | `AI_MAX_REQUESTS_PER_MINUTE` | `12` | 控制濫用與成本 |
 
 `EXPO_PUBLIC_API_BASE_URL` 改變後必須重新 build `web`，只 restart 不會改已產生的 JavaScript bundle。
-Compose 會把 PostgreSQL 帳密以分離的 `DB_*` 變數交給 API，因此密碼可安全包含 `@`、`:` 等 URL 特殊字元，不需手動 URL encode。
+Compose 會先把管理角色交給 API entrypoint 執行 migration／授權，隨後在同一容器內把連線改成 App role、清除管理連線值，再啟動 server。密碼以分離的 `DB_*` 變數傳入，可包含 `@`、`:` 等 URL 特殊字元，不需手動 URL encode。不要在 Coolify 額外注入 `DATABASE_URL`，避免覆蓋這個切換流程。
 
 ## 3. 首次部署驗收
 
@@ -57,6 +60,8 @@ Compose 會把 PostgreSQL 帳密以分離的 `DB_*` 變數交給 API，因此密
 6. 拍攝測試圖片，確認 AI 成功或人工 fallback 都能完成紀錄。
 7. App／Expo Go 使用 `https://你的網域/api` 能讀取同一資料流。
 8. 瀏覽器開發工具沒有 mixed-content、CORS 或 5xx 錯誤。
+9. 以資料庫管理角色查 `pg_roles`，確認 `APP_DB_USER` 為 `NOSUPERUSER`、不可建庫／建角色；API 寫讀仍成功。
+10. 以不同 `userId` 回應別人的 recommendation 應為 404；無 body 的 DELETE 應為 204。
 
 健康檢查不應依賴量界智算成功，否則外部 AI 短暫異常會讓 Coolify 無限重啟可用的 API。
 
@@ -95,6 +100,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml down
 ```
 
 本機 override 公開 Web `8080`、API `3001`、PostgreSQL `5433`；正式 Compose 不公開這些 host ports。
+若 port 已被其他專案占用，可在 `.env` 設 `WEB_HOST_PORT`、`API_HOST_PORT`、`POSTGRES_HOST_PORT`，不需修改 Compose。
 
 ## 尚未自動完成的外部項目
 

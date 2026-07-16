@@ -52,6 +52,7 @@ export type Recommendation = {
   durationMinutes: number;
   reducedLabel: string;
   provider: 'rule' | 'liangjie-ai';
+  status?: 'pending' | 'done-now' | 'remind-later' | 'reduce-goal' | 'dismissed';
   createdAt: string;
 };
 

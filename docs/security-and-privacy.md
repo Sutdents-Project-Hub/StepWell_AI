@@ -11,12 +11,15 @@
 ## 已實作防護
 
 - Fastify rate limit 與 AI route 額外 request 上限。
-- Zod 驗證 query、path、body、enum、數值、日期與圖片 data URL。
-- PostgreSQL 使用參數化 query；資料庫只在 Docker internal network。
+- Zod 依事件類型驗證 query、path、body、enum、數值上下限、允許的 metadata、日期與圖片 data URL；客戶端不能寫入 `demo-seed` source 或任意健康文字。
+- PostgreSQL 使用參數化 query；資料庫只在 Docker internal network。容器啟動以管理角色 migration／授權，正式 server 改用 `NOSUPERUSER`、無建庫／建角色權限的 App role。
 - 外部 AI 有 timeout、JSON／schema 驗證與 deterministic fallback。
-- 錯誤 envelope 不包含 stack、provider 原文或 secret；server log 啟用敏感 header redaction。
+- AI 潤飾另以固定規則拒絕診斷／治療詞與原建議沒有的新數字；低於 0.6 信心的圖片結果強制要求人工確認。
+- Zod、404、413、429 等 client error 保留正確 HTTP 狀態；500 envelope 不包含 stack、provider 原文、userId 或 secret，server log 只記安全錯誤名稱／代碼並清除 query 與匿名 id path。
+- 建議回應在 transaction 中驗證 recommendation 確實屬於自報 userId，避免跨匿名 id 修改；推薦 id 使用 userId 雜湊片段，不含原始 id。
 - 刪除 user 時以 foreign key cascade 清除所有結構化資料。
 - 正式 Web 透過 Nginx／Coolify HTTPS，API 和 DB 不直接綁公開網域。
+- `TRUST_PROXY_HOPS` 依代理層數限制可信任的 `X-Forwarded-For`；Nginx 保留代理鏈，避免任意 header 輕易繞過 AI rate limit。正式 `CORS_ORIGIN=*` 會讓 API 拒絕啟動。
 
 ## Secret 管理
 
@@ -30,7 +33,7 @@
 - 加入真正的身份提供者；API 從驗證 token subject 取得 user id，不信任 body／query 自報 userId。
 - 完成未成年人／家長同意、隱私告知、資料保存、下載與刪除政策的法規評估。
 - 設定集中式 metrics／logs、濫用偵測、AI 成本告警、VPS security updates 與入侵防護。
-- 限制 Nginx／API request body、加入全域安全 headers，定期掃描 dependency 與 container image。
+- 定期掃描 dependency 與 container image；目前 Nginx／API 已限制 request body 並加入基本安全 headers。
 - 做 threat model、備份加密、離機備份與還原演練。
 
 ## Telemetry 禁止項目
@@ -39,8 +42,8 @@
 
 ## Dependency audit 基準
 
-- `api`：目前 `npm audit` 無已知項目。
-- `app`：Expo 開發工具鏈仍回報 moderate transitive advisories；不使用會破壞 Expo 相容性的 `npm audit fix --force`。發布前追蹤 Expo 相容升級，升級後重跑 lint、typecheck、build 與 native 測試。
+- `api`：2026-07-16 的 production dependency audit 無已知項目。
+- `app`：已用 `expo install --fix` 對齊 SDK 57 建議 patch 並通過 Expo Doctor；npm 仍回報 11 個 moderate transitive advisories。它們需要破壞 Expo 相容性的強制修復，因此不執行 `npm audit fix --force`，應追蹤 Expo 後續相容更新並重跑 native 測試。
 
 ## Git 安全
 

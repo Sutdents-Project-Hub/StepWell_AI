@@ -60,38 +60,42 @@ export function RecordScreen({
 
   const pickImage = async (camera: boolean) => {
     setPhotoMessage(null);
-    if (camera) {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        setPhotoMessage('相機權限未開啟，你仍可從相簿選擇或手動記錄。');
+    try {
+      if (camera) {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setPhotoMessage('相機權限未開啟，你仍可從相簿選擇或手動記錄。');
+          return;
+        }
+      }
+      const result = camera
+        ? await ImagePicker.launchCameraAsync({ quality: 0.55, allowsEditing: false })
+        : await ImagePicker.launchImageLibraryAsync({ quality: 0.55, allowsEditing: false });
+      if (result.canceled || !result.assets[0]) return;
+
+      const compressed = await manipulateAsync(
+        result.assets[0].uri,
+        [{ resize: { width: 900 } }],
+        { compress: 0.58, format: SaveFormat.JPEG, base64: true },
+      );
+      if (!compressed.base64) {
+        setPhotoMessage('圖片處理失敗，請改用手動輸入。');
         return;
       }
+      setPreviewUri(compressed.uri);
+      setPhotoMessage('正在估算液面與類別…');
+      const analyzed = await analyzePhoto(`data:image/jpeg;base64,${compressed.base64}`, capacity);
+      setAnalysis(analyzed);
+      setValue(analyzed.estimatedAmountMl);
+      if (analyzed.kind === 'water') setCategory('water');
+      if (analyzed.kind === 'sweet-drink' || analyzed.kind === 'unsweetened-drink') {
+        setCategory('drink');
+        setSweetness(analyzed.kind === 'unsweetened-drink' ? 'unsweetened' : 'half');
+      }
+      setPhotoMessage(analyzed.note);
+    } catch {
+      setPhotoMessage('無法讀取或處理這張圖片，請換一張或改用手動輸入。');
     }
-    const result = camera
-      ? await ImagePicker.launchCameraAsync({ quality: 0.55, allowsEditing: false })
-      : await ImagePicker.launchImageLibraryAsync({ quality: 0.55, allowsEditing: false });
-    if (result.canceled || !result.assets[0]) return;
-
-    const compressed = await manipulateAsync(
-      result.assets[0].uri,
-      [{ resize: { width: 900 } }],
-      { compress: 0.58, format: SaveFormat.JPEG, base64: true },
-    );
-    if (!compressed.base64) {
-      setPhotoMessage('圖片處理失敗，請改用手動輸入。');
-      return;
-    }
-    setPreviewUri(compressed.uri);
-    setPhotoMessage('正在估算液面與類別…');
-    const analyzed = await analyzePhoto(`data:image/jpeg;base64,${compressed.base64}`, capacity);
-    setAnalysis(analyzed);
-    setValue(analyzed.estimatedAmountMl);
-    if (analyzed.kind === 'water') setCategory('water');
-    if (analyzed.kind === 'sweet-drink' || analyzed.kind === 'unsweetened-drink') {
-      setCategory('drink');
-      setSweetness(analyzed.kind === 'unsweetened-drink' ? 'unsweetened' : 'half');
-    }
-    setPhotoMessage(analyzed.note);
   };
 
   const confirmRatio = (ratio: number) => {
@@ -107,16 +111,30 @@ export function RecordScreen({
     const metadata: Record<string, unknown> = {};
     if (category === 'water') {
       metadata.containerCapacityMl = capacity;
-      if (analysis) metadata.fillRatio = analysis.fillRatio;
+      if (analysis) {
+        metadata.fillRatio = analysis.fillRatio;
+        metadata.confidence = analysis.confidence;
+        metadata.analysisKind = analysis.kind;
+        metadata.analysisProvider = analysis.provider;
+      }
     }
-    if (category === 'drink') metadata.sweetness = sweetness;
+    if (category === 'drink') {
+      metadata.sweetness = sweetness;
+      if (analysis) {
+        metadata.containerCapacityMl = capacity;
+        metadata.fillRatio = analysis.fillRatio;
+        metadata.confidence = analysis.confidence;
+        metadata.analysisKind = analysis.kind;
+        metadata.analysisProvider = analysis.provider;
+      }
+    }
     if (category === 'activity') metadata.kind = 'sedentary';
     if (category === 'sleep') metadata.quality = Math.max(1, Math.min(5, Math.round(value / 90)));
     await recordEvent({
       category,
       value,
       metadata,
-      source: analysis ? 'image-confirmed' : 'manual',
+      source: analysis?.provider === 'liangjie-ai' ? 'image-confirmed' : 'manual',
     });
     onDone();
   };
@@ -206,8 +224,8 @@ export function RecordScreen({
                 </View>
               </View>
               <View style={styles.photoButtons}>
-                <ActionButton label="拍一張" kind="secondary" onPress={() => void pickImage(true)} style={styles.buttonGrow} />
-                <ActionButton label="從相簿選擇" kind="quiet" onPress={() => void pickImage(false)} style={styles.buttonGrow} />
+                <ActionButton label="拍一張" kind="secondary" disabled={busy} onPress={() => void pickImage(true)} style={styles.buttonGrow} />
+                <ActionButton label="從相簿選擇" kind="quiet" disabled={busy} onPress={() => void pickImage(false)} style={styles.buttonGrow} />
               </View>
               {previewUri && <Image source={{ uri: previewUri }} accessibilityLabel="待確認的飲品照片" style={styles.preview} />}
               {photoMessage && <Text accessibilityRole="alert" style={styles.photoMessage}>{photoMessage}</Text>}
@@ -239,7 +257,7 @@ export function RecordScreen({
               {category === 'sleep' ? `${(value / 60).toFixed(1)} 小時` : category === 'mood' ? `${value} / 5` : category === 'activity' ? `${value} 分鐘` : `${value} ml`}
             </Text>
           </View>
-          <ActionButton label="確認並記錄" loading={busy} onPress={() => void save()} />
+          <ActionButton label="確認並記錄" loading={busy} disabled={value < 1} onPress={() => void save()} />
         </Surface>
       </View>
     </View>
@@ -262,7 +280,7 @@ const styles = StyleSheet.create({
   categorySymbol: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: Brand.mint, alignItems: 'center', justifyContent: 'center' },
   categorySymbolSelected: { backgroundColor: Brand.green },
   categorySymbolText: { color: Brand.ink, fontWeight: '900' },
-  categorySymbolTextSelected: { color: Brand.white },
+  categorySymbolTextSelected: { color: Brand.ink },
   categoryCopy: { flex: 1, gap: 2 },
   categoryLabel: { color: Brand.ink, fontSize: 15, fontWeight: '900' },
   categoryDescription: { color: Brand.muted, fontSize: 11, lineHeight: 15, fontWeight: '600' },

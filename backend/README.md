@@ -7,6 +7,7 @@ Node.js 22、Fastify、TypeScript、PostgreSQL 與 Zod 後端，負責輸入驗�
 ```bash
 npm ci
 npm run db:migrate
+npm run db:provision
 npm run dev
 npm run test
 npm run build
@@ -33,7 +34,7 @@ npm run start
 
 ## 環境設定
 
-將 `.env.example` 複製為 `.env`。必要項目是 `DATABASE_URL`；量界智算使用 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`AI_VISION_MODEL`。模型名稱依帳號實際提供內容設定，程式不寫死。
+將 `.env.example` 複製為 `.env`。本機第一次以管理角色的 `DATABASE_URL`、`APP_DB_USER`、`APP_DB_PASSWORD` 執行 `npm run db:provision`，再把 `DATABASE_URL` 改成 App role 後執行 `npm run dev`。量界智算使用 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`、`AI_VISION_MODEL`；模型名稱依帳號實際提供內容設定，程式不寫死。
 
 若 AI 未設定、timeout、格式錯誤或 provider 失敗：
 
@@ -41,4 +42,4 @@ npm run start
 - 建議保留規則引擎選出的 action，使用固定支持性文案。
 - PostgreSQL 與非 AI 核心流程仍可正常運作。
 
-Docker image 啟動時會先跑 migration，再啟動 `dist/src/server.js`。詳見 [部署手冊](../docs/deployment.md)。
+Docker image 啟動時會先以管理角色跑 migration、建立／更新最小權限 App role，再清除管理連線值並以 App role 啟動 `dist/src/server.js`。production 的 `CORS_ORIGIN=*` 會拒絕啟動；`TRUST_PROXY_HOPS` 必須符合實際代理層數。詳見 [部署手冊](../docs/deployment.md)。

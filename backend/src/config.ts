@@ -16,8 +16,11 @@ const envSchema = z.object({
   DB_NAME: z.string().default("stepwell"),
   DB_USER: z.string().default("stepwell"),
   DB_PASSWORD: z.string().default(""),
+  APP_DB_USER: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).optional(),
+  APP_DB_PASSWORD: z.string().min(16).optional(),
   DATABASE_SSL: booleanValue,
-  CORS_ORIGIN: z.string().default("*"),
+  CORS_ORIGIN: z.string().trim().min(1).default("*"),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   SEED_DEMO_DATA: z
     .enum(["true", "false"])
     .default("true")
@@ -28,6 +31,14 @@ const envSchema = z.object({
   AI_VISION_MODEL: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(20000),
   AI_MAX_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).max(120).default(12),
+}).superRefine((env, context) => {
+  if (env.NODE_ENV === "production" && env.CORS_ORIGIN.trim() === "*") {
+    context.addIssue({
+      code: "custom",
+      path: ["CORS_ORIGIN"],
+      message: "production CORS_ORIGIN must list the public web origin",
+    });
+  }
 });
 
 export const config = envSchema.parse(process.env);

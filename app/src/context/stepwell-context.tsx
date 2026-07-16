@@ -8,6 +8,84 @@ import { scheduleLocalReminder } from '@/lib/notifications';
 import type { BootstrapData, Category, ImageAnalysis, Profile, WellnessEvent } from '@/lib/types';
 
 const USER_KEY = 'stepwell.installation-id.v1';
+const PENDING_DELETE_KEY = 'stepwell.pending-delete-user-id.v1';
+
+async function pendingDeleteIds() {
+  const stored = await AsyncStorage.getItem(PENDING_DELETE_KEY);
+  if (!stored) return [] as string[];
+  try {
+    const ids = JSON.parse(stored) as unknown;
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [stored];
+  }
+}
+
+async function enqueuePendingDelete(userId: string) {
+  const ids = await pendingDeleteIds();
+  if (!ids.includes(userId)) ids.push(userId);
+  await AsyncStorage.setItem(PENDING_DELETE_KEY, JSON.stringify(ids));
+}
+
+async function flushPendingDeletes() {
+  const ids = await pendingDeleteIds();
+  if (ids.length === 0) return;
+  const remaining: string[] = [];
+  for (const id of ids) {
+    try {
+      await api.deleteUser(id);
+    } catch {
+      remaining.push(id);
+    }
+  }
+  if (remaining.length > 0) {
+    await AsyncStorage.setItem(PENDING_DELETE_KEY, JSON.stringify(remaining));
+  } else {
+    await AsyncStorage.removeItem(PENDING_DELETE_KEY);
+  }
+}
+
+function average(values: number[]) {
+  if (values.length === 0) return null;
+  return Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10) / 10;
+}
+
+function addLocalEvent(current: BootstrapData, event: WellnessEvent): BootstrapData {
+  const eventDate = event.occurredAt.slice(0, 10);
+  const daily = current.insights.daily.map((item) => {
+    if (item.date !== eventDate) return item;
+    if (event.category === 'water') return { ...item, waterMl: item.waterMl + event.value };
+    if (event.category === 'sleep') return { ...item, sleepMinutes: event.value };
+    if (event.category === 'mood') return { ...item, moodScore: event.value };
+    if (event.category === 'activity') return { ...item, sedentaryMinutes: item.sedentaryMinutes + event.value };
+    return item;
+  });
+  const waterValues = daily.filter((item) => item.waterMl > 0).map((item) => item.waterMl);
+  const sleepValues = daily.flatMap((item) => item.sleepMinutes === null ? [] : [item.sleepMinutes]);
+  const moodValues = daily.flatMap((item) => item.moodScore === null ? [] : [item.moodScore]);
+  const sedentaryValues = daily.filter((item) => item.sedentaryMinutes > 0).map((item) => item.sedentaryMinutes);
+  const dataDays = daily.filter(
+    (item) => item.waterMl > 0 || item.sleepMinutes !== null || item.moodScore !== null || item.sedentaryMinutes > 0,
+  ).length;
+
+  return {
+    ...current,
+    events: [event, ...current.events],
+    insights: {
+      ...current.insights,
+      daily,
+      waterAverageMl: Math.round(average(waterValues) ?? 0),
+      sleepAverageMinutes: average(sleepValues),
+      moodAverage: average(moodValues),
+      sedentaryAverageMinutes: Math.round(average(sedentaryValues) ?? 0),
+      sweetDrinkCount:
+        current.insights.sweetDrinkCount +
+        (event.category === 'drink' && event.metadata.sweetness !== 'unsweetened' ? 1 : 0),
+      dataDays,
+    },
+    meta: { ...current.meta, offline: true },
+  };
+}
 
 function newUserId() {
   return `student_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
@@ -47,6 +125,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     void (async () => {
+      void flushPendingDeletes().catch(() => undefined);
       const stored = await AsyncStorage.getItem(USER_KEY);
       const next = stored ?? newUserId();
       if (!stored) await AsyncStorage.setItem(USER_KEY, next);
@@ -102,7 +181,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
       };
       setData((current) => {
         const fallback = current ?? createFallbackData(userId);
-        return { ...fallback, events: [event, ...fallback.events], meta: { ...fallback.meta, offline: true } };
+        return addLocalEvent(fallback, event);
       });
       setNotice('網路未連線，這筆先保留在目前畫面；部署 API 後請再記錄一次。');
     } finally {
@@ -134,6 +213,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
   const respond: ContextValue['respond'] = async (response) => {
     if (!userId || !data) return;
     setBusy(true);
+    let synced = true;
     try {
       await api.respond({
         userId,
@@ -142,22 +222,40 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
         remindAfterMinutes: response === 'remind-later' ? 10 : undefined,
       });
     } catch {
-      // The local interaction still works when the competition API is temporarily unavailable.
+      synced = false;
     }
 
+    setData((current) =>
+      current
+        ? { ...current, recommendation: { ...current.recommendation, status: response } }
+        : current,
+    );
+    const syncNote = synced ? '' : ' 這次回應目前只保留在畫面上。';
+
     if (response === 'remind-later') {
-      const scheduled = await scheduleLocalReminder(
-        data.recommendation.title,
-        data.recommendation.body,
-        10,
+      let scheduled = false;
+      try {
+        scheduled = await scheduleLocalReminder(
+          data.recommendation.title,
+          data.recommendation.body,
+          10,
+          data.profile.quietStart,
+          data.profile.quietEnd,
+        );
+      } catch {
+        scheduled = false;
+      }
+      setNotice(
+        `${scheduled ? '好，10 分鐘後提醒你。' : '已記下稍後處理；瀏覽器或通知權限未開啟。'}${syncNote}`,
       );
-      setNotice(scheduled ? '好，10 分鐘後提醒你。' : '已記下稍後處理；瀏覽器或通知權限未開啟。');
     } else if (response === 'reduce-goal') {
-      setNotice(`今天改成：${data.recommendation.reducedLabel}。降低難度也算前進。`);
+      setNotice(`今天改成：${data.recommendation.reducedLabel}。降低難度也算前進。${syncNote}`);
     } else {
-      setNotice('完成了。這次行動會幫助 StepWell 找到更適合你的時機。');
+      setNotice(`完成了。這次行動會幫助 StepWell 找到更適合你的時機。${syncNote}`);
     }
-    if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (Platform.OS !== 'web') {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    }
     setBusy(false);
   };
 
@@ -166,10 +264,10 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
     setBusy(true);
     try {
       const result = await api.updateProfile({ userId, ...changes });
-      setData({ ...data, profile: result.profile });
+      setData((current) => current ? { ...current, profile: result.profile } : current);
       setNotice('偏好已儲存。');
     } catch {
-      setData({ ...data, profile: { ...data.profile, ...changes } });
+      setData((current) => current ? { ...current, profile: { ...current.profile, ...changes } } : current);
       setNotice('目前離線，偏好只更新在這個畫面。');
     } finally {
       setBusy(false);
@@ -198,15 +296,20 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
       await api.deleteUser(userId);
     } catch {
       remoteDeleted = false;
+      await enqueuePendingDelete(userId);
     }
     const next = newUserId();
     await AsyncStorage.setItem(USER_KEY, next);
     setUserId(next);
-    setData(createFallbackData(next));
+    try {
+      setData(await api.bootstrap(next));
+    } catch {
+      setData(createFallbackData(next));
+    }
     setNotice(
       remoteDeleted
         ? '這個裝置與伺服器上的資料都已刪除。'
-        : '本機識別已重設；伺服器離線，請連線後再刪除雲端資料。',
+        : '本機識別已重設；伺服器刪除已排入下次連線重試。',
     );
     setBusy(false);
   };

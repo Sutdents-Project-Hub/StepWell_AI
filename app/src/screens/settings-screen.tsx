@@ -23,10 +23,16 @@ export function SettingsScreen() {
   const [quietStart, setQuietStart] = useState(data?.profile.quietStart ?? '08:00');
   const [quietEnd, setQuietEnd] = useState(data?.profile.quietEnd ?? '16:00');
   const [tone, setTone] = useState<Profile['tone']>(data?.profile.tone ?? 'gentle');
+  const [formError, setFormError] = useState<string | null>(null);
   if (!data) return null;
   const desktop = width >= 900;
 
   const save = async () => {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(quietStart) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(quietEnd)) {
+      setFormError('安靜時段請使用 24 小時 HH:mm 格式，例如 08:00。');
+      return;
+    }
+    setFormError(null);
     const parsedGoal = Number(goal);
     await saveProfile({
       displayName: displayName.trim() || '同學',
@@ -36,6 +42,11 @@ export function SettingsScreen() {
       quietEnd,
       tone,
     });
+  };
+
+  const confirmDeletion = async () => {
+    await deleteMyData();
+    setConfirmDelete(false);
   };
 
   return (
@@ -84,6 +95,7 @@ export function SettingsScreen() {
               <LabeledInput label="結束" value={quietEnd} onChangeText={setQuietEnd} placeholder="16:00" style={styles.fieldGrow} />
             </View>
             <Text style={styles.helper}>使用 24 小時格式。MVP 會讓本機通知避開這段時間。</Text>
+            {formError && <Text accessibilityRole="alert" style={styles.formError}>{formError}</Text>}
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>提醒語氣</Text>
               <View accessibilityRole="radiogroup" style={styles.optionWrap}>
@@ -132,7 +144,7 @@ export function SettingsScreen() {
                 <Text accessibilityRole="alert" style={styles.confirmText}>此動作無法復原。確定要刪除嗎？</Text>
                 <View style={styles.confirmButtons}>
                   <ActionButton label="取消" kind="quiet" onPress={() => setConfirmDelete(false)} style={styles.fieldGrow} />
-                  <ActionButton label="確定刪除" kind="danger" loading={busy} onPress={() => void deleteMyData()} style={styles.fieldGrow} />
+                  <ActionButton label="確定刪除" kind="danger" loading={busy} onPress={() => void confirmDeletion()} style={styles.fieldGrow} />
                 </View>
               </View>
             ) : (
@@ -186,12 +198,13 @@ const styles = StyleSheet.create({
   fieldLabel: { color: Brand.ink, fontSize: 13, fontWeight: '900' },
   input: { minHeight: 49, borderWidth: 2, borderColor: Brand.line, borderRadius: 7, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: Brand.white, color: Brand.ink, fontSize: 15, fontWeight: '700' },
   helper: { color: Brand.muted, fontSize: 11, lineHeight: 17, fontWeight: '600' },
+  formError: { color: Brand.danger, fontSize: 12, lineHeight: 18, fontWeight: '800' },
   optionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   twoFields: { flexDirection: 'row', gap: 12 },
   fieldGrow: { flex: 1 },
   privacyCard: { gap: 12, backgroundColor: Brand.mint, borderRadius: 8, boxShadow: '5px 5px 0 #F45D4C' },
   privacyMark: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.green, alignItems: 'center', justifyContent: 'center' },
-  privacyMarkText: { color: Brand.white, fontWeight: '900', fontSize: 17 },
+  privacyMarkText: { color: Brand.ink, fontWeight: '900', fontSize: 17 },
   body: { color: Brand.ink, fontSize: 13, lineHeight: 20, fontWeight: '600' },
   ruleList: { gap: 9, marginTop: 2 },
   ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },

@@ -10,6 +10,7 @@
     "test:watch": "vitest",
     "check": "npm run test && npm run build",
     "db:migrate": "tsx src/migrate.ts",
+    "db:provision": "tsx src/provision.ts",
     "clean": "rimraf dist",
     "start": "node dist/src/server.js"
   },

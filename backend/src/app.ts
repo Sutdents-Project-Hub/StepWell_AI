@@ -32,6 +32,22 @@ export function sanitizeLogUrl(url: string) {
   return pathname.replace(/^\/api\/users\/[^/]+$/, "/api/users/:userId");
 }
 
+export function publicHttpError(error: unknown) {
+  if (!error || typeof error !== "object" || !("statusCode" in error)) return null;
+  const statusCode = error.statusCode;
+  if (typeof statusCode !== "number" || statusCode < 400 || statusCode > 499) return null;
+  if (statusCode === 429) {
+    return { statusCode, code: "rate_limited", message: "操作太頻繁，請稍後再試。" };
+  }
+  if (statusCode === 404) {
+    return { statusCode, code: "not_found", message: "找不到這筆資料，請重新整理後再試。" };
+  }
+  if (statusCode === 413) {
+    return { statusCode, code: "payload_too_large", message: "上傳內容太大，請縮小後再試。" };
+  }
+  return { statusCode, code: "invalid_request", message: "輸入內容不完整或格式不正確。" };
+}
+
 async function bootstrapData(userId: string) {
   await ensureProfile(userId);
   if (config.SEED_DEMO_DATA) await seedDemoEvents(userId);
@@ -43,13 +59,13 @@ async function bootstrapData(userId: string) {
     profile,
     insights,
   );
-  await saveRecommendation(recommendation);
+  const status = await saveRecommendation(recommendation);
 
   return {
     profile,
     events: events.slice(-12).reverse(),
     insights,
-    recommendation,
+    recommendation: { ...recommendation, status },
     meta: {
       aiConfigured: Boolean(config.AI_API_KEY && config.AI_MODEL),
       demoSeeded: profile.demoSeeded,
@@ -78,7 +94,7 @@ export async function buildApp() {
       ],
     },
     bodyLimit: 4_500_000,
-    trustProxy: true,
+    trustProxy: config.TRUST_PROXY_HOPS,
   });
 
   await app.register(cors, {
@@ -97,7 +113,17 @@ export async function buildApp() {
         },
       });
     }
-    app.log.error({ error }, "request failed");
+    const publicError = publicHttpError(error);
+    if (publicError) {
+      return reply.status(publicError.statusCode).send({
+        error: { code: publicError.code, message: publicError.message },
+      });
+    }
+    const internalError = error as Error & { code?: string };
+    app.log.error(
+      { errorName: internalError.name, errorCode: internalError.code ?? "unknown" },
+      "request failed",
+    );
     return reply.status(500).send({
       error: { code: "internal_error", message: "服務暫時無法完成操作，請稍後再試。" },
     });

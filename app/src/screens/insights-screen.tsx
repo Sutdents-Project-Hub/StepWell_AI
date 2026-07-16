@@ -97,8 +97,8 @@ export function InsightsScreen() {
       <Surface style={styles.nextCard}>
         <View style={styles.nextIndex}><Text style={styles.nextIndexText}>NEXT</Text></View>
         <View style={styles.nextCopy}>
-          <Text style={styles.nextTitle}>下週仍只選一個方向</Text>
-          <Text style={styles.nextBody}>把含糖飲品中的一杯換成無糖，其他習慣先維持。StepWell 不會同時塞給你五個目標。</Text>
+          <Text style={styles.nextTitle}>下一步仍只選一個方向</Text>
+          <Text style={styles.nextBody}>目前建議「{data.recommendation.title}」。{data.recommendation.body}</Text>
         </View>
       </Surface>
     </View>
@@ -142,14 +142,14 @@ const styles = StyleSheet.create({
   positiveCard: { flex: 1, gap: 10, backgroundColor: Brand.mint, borderRadius: 8, boxShadow: '5px 5px 0 #F45D4C' },
   correlationCard: { flex: 1.15, gap: 10, borderRadius: 8 },
   positiveNumber: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: Brand.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.green },
-  positiveNumberText: { color: Brand.white, fontSize: 24, fontWeight: '900' },
+  positiveNumberText: { color: Brand.ink, fontSize: 24, fontWeight: '900' },
   insightTitle: { color: Brand.ink, fontSize: 20, lineHeight: 26, fontWeight: '900' },
   insightBody: { color: Brand.ink, fontSize: 14, lineHeight: 21, fontWeight: '600' },
   disclaimer: { padding: 10, borderRadius: 6, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: Brand.paper },
   disclaimerText: { color: Brand.muted, fontSize: 11, lineHeight: 16, fontWeight: '700' },
   nextCard: { flexDirection: 'row', alignItems: 'center', gap: 17, backgroundColor: Brand.sun, borderRadius: 8, boxShadow: '6px 6px 0 #08A6AD' },
   nextIndex: { width: 58, height: 58, borderRadius: 8, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.coral, alignItems: 'center', justifyContent: 'center' },
-  nextIndexText: { color: Brand.white, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  nextIndexText: { color: Brand.ink, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   nextCopy: { flex: 1, gap: 4 },
   nextTitle: { color: Brand.ink, fontSize: 17, fontWeight: '900' },
   nextBody: { color: Brand.ink, fontSize: 13, lineHeight: 20, fontWeight: '600' },

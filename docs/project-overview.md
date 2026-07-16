@@ -6,7 +6,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。它整合飲水、飲�
 
 ## 決賽目標
 
-以可重複操作的真實系統展示「紀錄 → 圖片 AI／人工確認 → PostgreSQL → 一個微行動 → 彈性回應 → 七日摘要」閉環。主辦方 Azure 已停止可用後，部署改為自己的 VPS／Coolify，AI 改用量界智算；產品問題與核心閉環不變。
+以可重複操作的真實系統展示「紀錄 → 圖片 AI／人工確認 → PostgreSQL → 一個微行動 → 彈性回應 → 七日摘要」閉環。工程部署目標是自己的 VPS／Coolify，AI 使用量界智算；公開決賽規則仍把概念驗證 25% 標為 Azure，因此 Coolify 是否可替代需在決賽前取得主辦方書面確認。
 
 ## In scope
 
@@ -30,7 +30,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。它整合飲水、飲�
 ## 可觀察驗收
 
 - App lint、typecheck、Web build 成功；API test 與 TypeScript build 成功。
-- Docker Compose 能建置並依 `db → api → web` health 順序啟動。
+- Docker Compose 能建置並依 `postgres → api → web` health 順序啟動。
 - `GET /api/health` 確認 PostgreSQL 可用，並顯示 AI configured／fallback。
 - 手動飲水紀錄能快速完成，重新整理後仍從 PostgreSQL 讀回。
 - 圖片 endpoint 回傳 schema-valid 結果；低信心或 AI 不可用時要求人工輸入。
