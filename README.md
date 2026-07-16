@@ -124,6 +124,10 @@ npm run build-web
 - [安全與隱私](docs/security-and-privacy.md)
 - [決賽評分與展示腳本](docs/competition.md)
 
+## 授權
+
+本專案採用 MIT License，詳見 [LICENSE](LICENSE)。
+
 ## 目前部署狀態
 
 本機 Docker Compose 已可建置與啟動；尚未代替使用者登入 VPS、Coolify、DNS 或量界智算帳號，也未建立正式網域與正式秘密。部署時只需補上 VPS／Coolify 的實際環境變數與網域。
