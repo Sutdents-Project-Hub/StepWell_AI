@@ -115,6 +115,7 @@ npm run build-web
 
 ## 文件索引
 
+- [學生前端開發與 GitHub 協作教學](docs/student-frontend-guide.md)：學生只負責前端時的軟體安裝、Expo Web 預覽、VS Code、Git branch／PR 與每日操作流程。
 - [完整產品規格](docs/product-spec.md)
 - [專案範圍與驗收](docs/project-overview.md)
 - [技術決策：Flutter vs React Native](docs/technology-decision.md)
