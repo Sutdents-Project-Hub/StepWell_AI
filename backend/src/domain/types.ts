@@ -8,6 +8,10 @@ export type Profile = {
   bottleCapacityMl: number;
   quietStart: string;
   quietEnd: string;
+  classDays: number[];
+  classStart: string;
+  classEnd: string;
+  focusMode: "standard" | "exam";
   tone: "gentle" | "energetic" | "concise";
   demoSeeded: boolean;
 };
@@ -25,6 +29,7 @@ export type WellnessEvent = {
 
 export type DailyInsight = {
   date: string;
+  waterGoalMl: number;
   waterMl: number;
   sleepMinutes: number | null;
   moodScore: number | null;
@@ -33,6 +38,12 @@ export type DailyInsight = {
 
 export type Insights = {
   daily: DailyInsight[];
+  todayWaterMl: number;
+  todayWaterGoalMl: number;
+  goalWasReduced: boolean;
+  waterGoalDays: number;
+  currentWaterStreak: number;
+  bestWaterStreak: number;
   waterAverageMl: number;
   sleepAverageMinutes: number | null;
   moodAverage: number | null;
@@ -41,6 +52,13 @@ export type Insights = {
   positiveMessage: string;
   correlation: string;
   dataDays: number;
+  coverage: {
+    waterDays: number;
+    drinkDays: number;
+    sleepDays: number;
+    moodDays: number;
+    sedentaryDays: number;
+  };
 };
 
 export type Recommendation = {
@@ -65,4 +83,20 @@ export type ImageAnalysis = {
   needsRetake: boolean;
   note: string;
   provider: "liangjie-ai" | "manual-fallback";
+};
+
+export type RecommendationResponse = {
+  recommendationId: string;
+  actionId: string;
+  response: "done-now" | "remind-later" | "reduce-goal" | "dismissed";
+  createdAt: string;
+};
+
+export type RewardSummary = {
+  totalPoints: number;
+  todayPoints: number;
+  level: number;
+  pointsToNextLevel: number;
+  weeklyGoalDays: number;
+  badges: { id: string; label: string; earned: boolean }[];
 };

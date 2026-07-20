@@ -22,14 +22,19 @@ export function SettingsScreen() {
   const [capacity, setCapacity] = useState(data?.profile.bottleCapacityMl ?? 600);
   const [quietStart, setQuietStart] = useState(data?.profile.quietStart ?? '08:00');
   const [quietEnd, setQuietEnd] = useState(data?.profile.quietEnd ?? '16:00');
+  const [classDays, setClassDays] = useState(data?.profile.classDays ?? [1, 2, 3, 4, 5]);
+  const [classStart, setClassStart] = useState(data?.profile.classStart ?? '08:00');
+  const [classEnd, setClassEnd] = useState(data?.profile.classEnd ?? '16:00');
+  const [focusMode, setFocusMode] = useState<Profile['focusMode']>(data?.profile.focusMode ?? 'standard');
   const [tone, setTone] = useState<Profile['tone']>(data?.profile.tone ?? 'gentle');
   const [formError, setFormError] = useState<string | null>(null);
   if (!data) return null;
   const desktop = width >= 900;
 
   const save = async () => {
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(quietStart) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(quietEnd)) {
-      setFormError('安靜時段請使用 24 小時 HH:mm 格式，例如 08:00。');
+    const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    if (![quietStart, quietEnd, classStart, classEnd].every(validTime)) {
+      setFormError('時間請使用 24 小時 HH:mm 格式，例如 08:00。');
       return;
     }
     setFormError(null);
@@ -40,6 +45,10 @@ export function SettingsScreen() {
       bottleCapacityMl: capacity,
       quietStart,
       quietEnd,
+      classDays,
+      classStart,
+      classEnd,
+      focusMode,
       tone,
     });
   };
@@ -54,11 +63,11 @@ export function SettingsScreen() {
       <View style={styles.heading}>
         <Eyebrow>Make it fit your day</Eyebrow>
         <Text accessibilityRole="header" style={[styles.title, !desktop && styles.titleMobile]}>提醒應該配合你，不是打斷你</Text>
-        <Text style={styles.subtitle}>調整常用容器、安靜時段與語氣。StepWell 只蒐集完成核心功能需要的資料。</Text>
+        <Text style={styles.subtitle}>設定課表、考試週與提醒語氣。StepWell 只蒐集完成核心功能需要的資料。</Text>
       </View>
 
       <View style={[styles.layout, desktop && styles.layoutDesktop]}>
-        <View style={styles.mainColumn}>
+        <View style={[styles.mainColumn, desktop && styles.mainColumnDesktop]}>
           <Surface style={styles.card}>
             <View style={styles.cardHeading}>
               <View>
@@ -88,14 +97,47 @@ export function SettingsScreen() {
           <Surface style={styles.card}>
             <View>
               <Eyebrow>Quiet hours</Eyebrow>
-              <Text style={styles.cardTitle}>上課與安靜時段</Text>
+              <Text style={styles.cardTitle}>課表與安靜時段</Text>
+            </View>
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>固定上課日</Text>
+              <View accessibilityLabel="固定上課日" style={styles.optionWrap}>
+                {[
+                  [1, '一'], [2, '二'], [3, '三'], [4, '四'], [5, '五'], [6, '六'], [0, '日'],
+                ].map(([day, label]) => {
+                  const numericDay = day as number;
+                  const selected = classDays.includes(numericDay);
+                  return (
+                    <ChoicePill
+                      key={numericDay}
+                      label={`週${label}`}
+                      selected={selected}
+                      selectionRole="checkbox"
+                      onPress={() => setClassDays((current) => selected ? current.filter((item) => item !== numericDay) : [...current, numericDay].sort())}
+                    />
+                  );
+                })}
+              </View>
             </View>
             <View style={styles.twoFields}>
-              <LabeledInput label="開始" value={quietStart} onChangeText={setQuietStart} placeholder="08:00" style={styles.fieldGrow} />
-              <LabeledInput label="結束" value={quietEnd} onChangeText={setQuietEnd} placeholder="16:00" style={styles.fieldGrow} />
+              <LabeledInput label="上課開始" value={classStart} onChangeText={setClassStart} placeholder="08:00" style={styles.fieldGrow} />
+              <LabeledInput label="上課結束" value={classEnd} onChangeText={setClassEnd} placeholder="16:00" style={styles.fieldGrow} />
             </View>
-            <Text style={styles.helper}>使用 24 小時格式。MVP 會讓本機通知避開這段時間。</Text>
+            <Text style={styles.helper}>稍後提醒若撞上上課時間，會自動延到下課後；不會假裝在 Web 建立系統通知。</Text>
+            <View style={styles.twoFields}>
+              <LabeledInput label="安靜開始" value={quietStart} onChangeText={setQuietStart} placeholder="22:30" style={styles.fieldGrow} />
+              <LabeledInput label="安靜結束" value={quietEnd} onChangeText={setQuietEnd} placeholder="07:00" style={styles.fieldGrow} />
+            </View>
+            <Text style={styles.helper}>安靜時段可與固定課表重疊，例如補習、午休或休息時間。</Text>
             {formError && <Text accessibilityRole="alert" style={styles.formError}>{formError}</Text>}
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>這週的節奏</Text>
+              <View accessibilityRole="radiogroup" style={styles.optionWrap}>
+                <ChoicePill label="一般模式" selected={focusMode === 'standard'} onPress={() => setFocusMode('standard')} />
+                <ChoicePill label="考試週：縮小活動任務" selected={focusMode === 'exam'} onPress={() => setFocusMode('exam')} />
+              </View>
+              <Text style={styles.helper}>考試週不追求更高目標；建議會改成短伸展或深呼吸，既有能量不會扣除。</Text>
+            </View>
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>提醒語氣</Text>
               <View accessibilityRole="radiogroup" style={styles.optionWrap}>
@@ -112,7 +154,7 @@ export function SettingsScreen() {
           </Surface>
         </View>
 
-        <View style={styles.sideColumn}>
+        <View style={[styles.sideColumn, desktop && styles.sideColumnDesktop]}>
           <Surface style={styles.privacyCard}>
             <View style={styles.privacyMark}><Text style={styles.privacyMarkText}>隱</Text></View>
             <Eyebrow>Privacy by default</Eyebrow>
@@ -191,8 +233,10 @@ const styles = StyleSheet.create({
   subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
   layout: { gap: 20 },
   layoutDesktop: { flexDirection: 'row', alignItems: 'flex-start' },
-  mainColumn: { flex: 1.2, gap: 20 },
-  sideColumn: { flex: 0.8, gap: 20 },
+  mainColumn: { gap: 20 },
+  mainColumnDesktop: { flex: 1.2 },
+  sideColumn: { gap: 20 },
+  sideColumnDesktop: { flex: 0.8 },
   card: { gap: 18, borderRadius: 8, borderTopWidth: 9, borderTopColor: Brand.green },
   cardHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' },
   cardTitle: { color: Brand.ink, fontSize: 23, lineHeight: 28, fontWeight: '900', marginTop: 4, letterSpacing: -0.5 },

@@ -68,15 +68,17 @@ export function ChoicePill({
   label,
   selected,
   onPress,
+  selectionRole = 'radio',
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
+  selectionRole?: 'radio' | 'checkbox';
 }) {
   return (
     <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityRole={selectionRole}
+      accessibilityState={selectionRole === 'checkbox' ? { checked: selected } : { selected }}
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [styles.pill, selected && styles.pillSelected, pressed && styles.pressed]}>

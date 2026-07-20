@@ -29,6 +29,9 @@ export function InsightsScreen() {
       <View style={styles.statGrid}>
         {[
           ['平均飲水', `${data.insights.waterAverageMl.toLocaleString()} ml`, '每個有記錄的日子'],
+          ['飲水達標', `${data.insights.waterGoalDays} / 7 天`, '只計達到個人目標的日子'],
+          ['目前連續', `${data.insights.currentWaterStreak} 天`, `本週最長 ${data.insights.bestWaterStreak} 天`],
+          ['紀錄覆蓋', `${data.insights.coverage.waterDays} 天飲水`, `睡眠 ${data.insights.coverage.sleepDays} · 心情 ${data.insights.coverage.moodDays}`],
           ['平均睡眠', formatHours(data.insights.sleepAverageMinutes), '主觀紀錄'],
           ['平均心情', data.insights.moodAverage ? `${data.insights.moodAverage} / 5` : '資料不足', '不作心理診斷'],
           ['平均久坐', `${data.insights.sedentaryAverageMinutes} 分鐘`, '有紀錄的時段'],
@@ -42,13 +45,13 @@ export function InsightsScreen() {
       </View>
 
       <View style={[styles.contentGrid, desktop && styles.contentGridDesktop]}>
-        <Surface style={styles.chartCard}>
+        <Surface style={[styles.chartCard, desktop && styles.chartCardDesktop]}>
           <View style={styles.cardHeading}>
             <View>
               <Eyebrow tone="water">Water rhythm</Eyebrow>
               <Text style={styles.cardTitle}>七日飲水節奏</Text>
             </View>
-            <Text style={styles.goalLabel}>目標 {data.profile.waterGoalMl} ml</Text>
+            <Text style={styles.goalLabel}>{data.insights.goalWasReduced ? '今日調整' : '目標'} {data.insights.todayWaterGoalMl} ml</Text>
           </View>
           <View
             accessible
@@ -56,7 +59,7 @@ export function InsightsScreen() {
             style={styles.chart}>
             {data.insights.daily.map((day) => {
               const height = Math.max(5, (day.waterMl / maxWater) * 160);
-              const reached = day.waterMl >= data.profile.waterGoalMl;
+              const reached = day.waterMl >= day.waterGoalMl;
               return (
                 <View key={day.date} style={styles.barColumn}>
                   <Text style={styles.barValue}>{day.waterMl > 0 ? day.waterMl : '—'}</Text>
@@ -76,14 +79,14 @@ export function InsightsScreen() {
           </View>
         </Surface>
 
-        <View style={styles.insightColumn}>
-          <Surface style={styles.positiveCard}>
+        <View style={[styles.insightColumn, desktop && styles.insightColumnDesktop]}>
+          <Surface style={[styles.positiveCard, desktop && styles.positiveCardDesktop]}>
             <View style={styles.positiveNumber}><Text style={styles.positiveNumberText}>＋</Text></View>
             <Eyebrow>What went well</Eyebrow>
             <Text style={styles.insightTitle}>這週做對的事</Text>
             <Text style={styles.insightBody}>{data.insights.positiveMessage}</Text>
           </Surface>
-          <Surface style={styles.correlationCard}>
+          <Surface style={[styles.correlationCard, desktop && styles.correlationCardDesktop]}>
             <Eyebrow>Pattern, not diagnosis</Eyebrow>
             <Text style={styles.insightTitle}>資料中的小關聯</Text>
             <Text style={styles.insightBody}>{data.insights.correlation}</Text>
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
   titleMobile: { fontSize: 34, lineHeight: 39, letterSpacing: -1.1 },
   subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  statCard: { flexGrow: 1, flexBasis: 180, padding: 17, gap: 3, borderRadius: 8, borderTopWidth: 10 },
+  statCard: { flexGrow: 1, flexBasis: 150, padding: 17, gap: 3, borderRadius: 8, borderTopWidth: 10 },
   statTeal: { borderTopColor: Brand.green },
   statCoral: { borderTopColor: Brand.coral },
   statYellow: { borderTopColor: Brand.sun },
@@ -123,7 +126,8 @@ const styles = StyleSheet.create({
   statNote: { color: Brand.muted, fontSize: 11, fontWeight: '600' },
   contentGrid: { gap: 16 },
   contentGridDesktop: { flexDirection: 'row', alignItems: 'stretch' },
-  chartCard: { flex: 1.35, gap: 20, borderRadius: 8, backgroundColor: Brand.white, boxShadow: '6px 6px 0 #242424' },
+  chartCard: { gap: 20, borderRadius: 8, backgroundColor: Brand.white, boxShadow: '6px 6px 0 #242424' },
+  chartCardDesktop: { flex: 1.35 },
   cardHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' },
   cardTitle: { color: Brand.ink, fontSize: 25, lineHeight: 29, fontWeight: '900', marginTop: 4, letterSpacing: -0.6 },
   goalLabel: { color: Brand.ink, backgroundColor: Brand.sun, borderWidth: 1.5, borderColor: Brand.ink, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, fontSize: 11, fontWeight: '900' },
@@ -138,9 +142,12 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: 2, borderWidth: 1, borderColor: Brand.ink },
   legendText: { color: Brand.muted, fontSize: 11, fontWeight: '700' },
-  insightColumn: { flex: 0.8, gap: 16 },
-  positiveCard: { flex: 1, gap: 10, backgroundColor: Brand.mint, borderRadius: 8, boxShadow: '5px 5px 0 #F45D4C' },
-  correlationCard: { flex: 1.15, gap: 10, borderRadius: 8 },
+  insightColumn: { gap: 16 },
+  insightColumnDesktop: { flex: 0.8 },
+  positiveCard: { gap: 10, backgroundColor: Brand.mint, borderRadius: 8, boxShadow: '5px 5px 0 #F45D4C' },
+  positiveCardDesktop: { flex: 1 },
+  correlationCard: { gap: 10, borderRadius: 8 },
+  correlationCardDesktop: { flex: 1.15 },
   positiveNumber: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: Brand.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.green },
   positiveNumberText: { color: Brand.ink, fontSize: 24, fontWeight: '900' },
   insightTitle: { color: Brand.ink, fontSize: 20, lineHeight: 26, fontWeight: '900' },

@@ -46,6 +46,7 @@ export const api = {
     value: number;
     metadata?: Record<string, unknown>;
     source?: 'manual' | 'image-confirmed';
+    occurredAt?: string;
   }) => request('/events', { method: 'POST', body: JSON.stringify(input) }),
   updateProfile: (input: Partial<Profile> & { userId: string }) =>
     request<{ profile: Profile }>('/profile', { method: 'PATCH', body: JSON.stringify(input) }),

@@ -50,8 +50,42 @@ function average(values: number[]) {
   return Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10) / 10;
 }
 
+function productDateKey(value: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date(value));
+  const part = (type: 'year' | 'month' | 'day') => parts.find((item) => item.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function waterConsistency(daily: BootstrapData['insights']['daily']) {
+  let runningStreak = 0;
+  let bestWaterStreak = 0;
+  for (const day of daily) {
+    if (day.waterMl >= day.waterGoalMl) {
+      runningStreak += 1;
+      bestWaterStreak = Math.max(bestWaterStreak, runningStreak);
+    } else {
+      runningStreak = 0;
+    }
+  }
+
+  let currentWaterStreak = 0;
+  for (const day of [...daily].reverse()) {
+    if (day.waterMl < day.waterGoalMl) break;
+    currentWaterStreak += 1;
+  }
+
+  return {
+    todayWaterMl: daily.at(-1)?.waterMl ?? 0,
+    waterGoalDays: daily.filter((day) => day.waterMl >= day.waterGoalMl).length,
+    currentWaterStreak,
+    bestWaterStreak,
+  };
+}
+
 function addLocalEvent(current: BootstrapData, event: WellnessEvent): BootstrapData {
-  const eventDate = event.occurredAt.slice(0, 10);
+  const eventDate = productDateKey(event.occurredAt);
   const daily = current.insights.daily.map((item) => {
     if (item.date !== eventDate) return item;
     if (event.category === 'water') return { ...item, waterMl: item.waterMl + event.value };
@@ -78,6 +112,7 @@ function addLocalEvent(current: BootstrapData, event: WellnessEvent): BootstrapD
       sleepAverageMinutes: average(sleepValues),
       moodAverage: average(moodValues),
       sedentaryAverageMinutes: Math.round(average(sedentaryValues) ?? 0),
+      ...waterConsistency(daily),
       sweetDrinkCount:
         current.insights.sweetDrinkCount +
         (event.category === 'drink' && event.metadata.sweetness !== 'unsweetened' ? 1 : 0),
@@ -104,6 +139,7 @@ type ContextValue = {
     value: number;
     metadata?: Record<string, unknown>;
     source?: 'manual' | 'image-confirmed';
+    occurredAt?: string;
   }) => Promise<void>;
   analyzePhoto: (imageDataUrl: string, capacityMl: number) => Promise<ImageAnalysis>;
   respond: (response: 'done-now' | 'remind-later' | 'reduce-goal') => Promise<void>;
@@ -180,14 +216,14 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
         value: input.value,
         metadata: input.metadata ?? {},
         source: input.source ?? 'manual',
-        occurredAt: new Date().toISOString(),
+        occurredAt: input.occurredAt ?? new Date().toISOString(),
         createdAt: new Date().toISOString(),
       };
       setData((current) => {
         const fallback = current ?? createFallbackData(userId);
         return addLocalEvent(fallback, event);
       });
-      setNotice('網路未連線，這筆先保留在目前畫面；部署 API 後請再記錄一次。');
+      setNotice('網路未連線，這筆先保留在目前畫面；恢復連線後請再確認同步。');
     } finally {
       setBusy(false);
     }
@@ -225,6 +261,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
         response,
         remindAfterMinutes: response === 'remind-later' ? 10 : undefined,
       });
+      await refresh();
     } catch {
       synced = false;
     }
@@ -243,8 +280,13 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
           data.recommendation.title,
           data.recommendation.body,
           10,
-          data.profile.quietStart,
-          data.profile.quietEnd,
+          {
+            quietStart: data.profile.quietStart,
+            quietEnd: data.profile.quietEnd,
+            classDays: data.profile.classDays,
+            classStart: data.profile.classStart,
+            classEnd: data.profile.classEnd,
+          },
         );
       } catch {
         scheduled = false;
@@ -269,6 +311,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
     try {
       const result = await api.updateProfile({ userId, ...changes });
       setData((current) => current ? { ...current, profile: result.profile } : current);
+      await refresh();
       setNotice('偏好已儲存。');
     } catch {
       setData((current) => current ? { ...current, profile: { ...current.profile, ...changes } } : current);

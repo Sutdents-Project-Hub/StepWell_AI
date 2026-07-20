@@ -22,11 +22,11 @@ npm run start
 | Method | Path | 用途 |
 |---|---|---|
 | `GET` | `/api/health` | PostgreSQL 連線、AI 設定與 fallback 狀態 |
-| `GET` | `/api/bootstrap?userId=…` | profile、今日紀錄、七日摘要與目前建議 |
+| `GET` | `/api/bootstrap?userId=…` | profile、今日紀錄、七日摘要、個人能量與目前建議 |
 | `POST` | `/api/events` | 新增確認後的飲水、飲品、睡眠、心情或久坐事件 |
-| `PATCH` | `/api/profile` | 更新顯示名稱、目標、容器、安靜時段與語氣 |
+| `PATCH` | `/api/profile` | 更新顯示名稱、目標、容器、固定課表、安靜時段、考試週與語氣 |
 | `POST` | `/api/analyze-image` | 單次影像分析；圖片不持久保存 |
-| `POST` | `/api/recommendations/respond` | 保存完成、稍後或降低目標的選擇 |
+| `POST` | `/api/recommendations/respond` | 保存一次完成、稍後或降低目標的選擇；補水建議降低時建立當日調整目標 |
 | `POST` | `/api/demo/reset` | 重建某匿名 userId 的合成 demo 資料 |
 | `DELETE` | `/api/users/:userId` | 刪除該匿名使用者資料 |
 

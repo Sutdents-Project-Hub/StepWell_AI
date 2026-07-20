@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventInputSchema } from "./schemas";
+import { eventInputSchema, recommendationResponseSchema } from "./schemas";
 
 const userId = "student_test_123456";
 
@@ -52,5 +52,27 @@ describe("eventInputSchema", () => {
         metadata: {},
       }),
     ).toThrow();
+  });
+});
+
+describe("recommendationResponseSchema", () => {
+  it("requires a concrete delay when the user asks to be reminded later", () => {
+    expect(() =>
+      recommendationResponseSchema.parse({
+        userId,
+        recommendationId: "rec_20260720_123456",
+        response: "remind-later",
+      }),
+    ).toThrow();
+  });
+
+  it("accepts the three supported next steps with bounded data", () => {
+    const result = recommendationResponseSchema.parse({
+      userId,
+      recommendationId: "rec_20260720_123456",
+      response: "remind-later",
+      remindAfterMinutes: 10,
+    });
+    expect(result.remindAfterMinutes).toBe(10);
   });
 });

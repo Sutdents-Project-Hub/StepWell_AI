@@ -65,6 +65,10 @@ export const profileInputSchema = z.object({
   bottleCapacityMl: z.number().int().min(100).max(3000).optional(),
   quietStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
   quietEnd: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  classDays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+  classStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  classEnd: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  focusMode: z.enum(["standard", "exam"]).optional(),
   tone: z.enum(["gentle", "energetic", "concise"]).optional(),
 });
 
@@ -77,9 +81,19 @@ export const imageAnalysisInputSchema = z.object({
   containerCapacityMl: z.number().int().min(100).max(3000),
 });
 
-export const recommendationResponseSchema = z.object({
-  userId: userIdSchema,
-  recommendationId: z.string().min(8).max(160),
-  response: z.enum(["done-now", "remind-later", "reduce-goal", "dismissed"]),
-  remindAfterMinutes: z.number().int().min(5).max(240).optional(),
-});
+export const recommendationResponseSchema = z
+  .object({
+    userId: userIdSchema,
+    recommendationId: z.string().min(8).max(160),
+    response: z.enum(["done-now", "remind-later", "reduce-goal", "dismissed"]),
+    remindAfterMinutes: z.number().int().min(5).max(240).optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.response === "remind-later" && value.remindAfterMinutes === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["remindAfterMinutes"],
+        message: "稍後提醒需要指定分鐘數",
+      });
+    }
+  });

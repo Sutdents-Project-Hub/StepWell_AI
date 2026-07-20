@@ -18,7 +18,7 @@ const categoryName: Record<Category, string> = {
   drink: '飲品',
   sleep: '睡眠',
   mood: '心情',
-  activity: '久坐／活動',
+  activity: '久坐',
 };
 
 function eventValue(event: WellnessEvent) {
@@ -34,7 +34,12 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
   if (!data) return null;
 
   const desktop = width >= 900;
-  const todayWater = data.insights.daily.at(-1)?.waterMl ?? 0;
+  const todayWater = data.insights.todayWaterMl;
+  const todayWaterGoal = data.insights.todayWaterGoalMl;
+  const waterRemaining = Math.max(0, todayWaterGoal - todayWater);
+  const consistencyText = data.insights.currentWaterStreak > 0
+    ? `連續 ${data.insights.currentWaterStreak} 天達標`
+    : `本週已達標 ${data.insights.waterGoalDays} 天`;
   const greeting = new Date().getHours() < 12 ? '早安' : new Date().getHours() < 18 ? '午安' : '晚安';
 
   return (
@@ -53,19 +58,29 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
       </View>
 
       <View style={[styles.heroGrid, desktop && styles.heroGridDesktop]}>
-        <Surface style={[styles.hydrationCard, !desktop && styles.hydrationCardMobile]}>
+        <Surface style={[styles.hydrationCard, desktop && styles.hydrationCardDesktop, !desktop && styles.hydrationCardMobile]}>
           <View style={styles.hydrationCopy}>
             <Eyebrow tone="water">Hydration</Eyebrow>
             <Text style={styles.cardTitle}>今天的水，正在累積</Text>
             <Text style={styles.cardBody}>
-              目標 {data.profile.waterGoalMl.toLocaleString()} ml。拍水瓶後仍會讓你確認，不把 AI 估算當成事實。
+              {waterRemaining > 0
+                ? `距離今天的目標還有 ${waterRemaining.toLocaleString()} ml。`
+                : '今天的飲水目標已達成，維持這個節奏就很好。'}拍水瓶後仍會讓你確認，不把 AI 估算當成事實。
             </Text>
+            {data.insights.goalWasReduced && (
+              <Text style={styles.adjustedGoalText}>今天已把飲水目標調整為 {todayWaterGoal.toLocaleString()} ml，仍然算是在照顧自己。</Text>
+            )}
+            <View accessible accessibilityLabel={`${consistencyText}，近七天共 ${data.insights.waterGoalDays} 天達成飲水目標`} style={styles.consistencyRow}>
+              <Text style={styles.consistencyText}>{consistencyText}</Text>
+              <Text style={styles.consistencyDivider}>·</Text>
+              <Text style={styles.consistencyText}>近七天 {data.insights.waterGoalDays} / 7</Text>
+            </View>
             <ActionButton label="＋ 快速記水" kind="secondary" onPress={() => onLog('water')} />
           </View>
-          <BottleGauge current={todayWater} goal={data.profile.waterGoalMl} />
+          <BottleGauge current={todayWater} goal={todayWaterGoal} />
         </Surface>
 
-        <Surface style={styles.actionCard}>
+        <Surface style={[styles.actionCard, desktop && styles.actionCardDesktop]}>
           <View style={styles.actionIndex}>
             <Text style={styles.actionIndexText}>01</Text>
             <Text style={styles.actionIndexLabel}>今天的一步</Text>
@@ -86,6 +101,9 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
                     : '今天已換成更小的一步'}
               </Text>
               <Text style={styles.respondedText}>你的選擇已記錄，不需要重複點擊。</Text>
+              {data.recommendation.status === 'reduce-goal' && (
+                <Text style={styles.reducedActionText}>今天改成：{data.recommendation.reducedLabel}</Text>
+              )}
             </View>
           ) : (
             <>
@@ -114,6 +132,24 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
           )}
         </Surface>
       </View>
+
+      <Surface style={[styles.energyCard, desktop && styles.energyCardDesktop]}>
+        <View style={styles.energyMain}>
+          <Eyebrow tone="water">Personal energy</Eyebrow>
+          <Text style={styles.energyTitle}>把做得到的事，變成自己的能量</Text>
+          <Text style={styles.energyBody}>今天 {data.rewards.todayPoints} 點 · 等級 {data.rewards.level} · 再 {data.rewards.pointsToNextLevel} 點升級</Text>
+          <View style={styles.energyTrack} accessibilityLabel={`目前能量 ${data.rewards.totalPoints} 點`}>
+            <View style={[styles.energyFill, { width: `${Math.max(8, Math.min(100, ((50 - data.rewards.pointsToNextLevel) / 50) * 100))}%` }]} />
+          </View>
+        </View>
+        <View style={styles.badgeList} accessibilityLabel="本週徽章">
+          {data.rewards.badges.map((badge) => (
+            <View key={badge.id} style={[styles.badge, badge.earned ? styles.badgeEarned : styles.badgeLocked]}>
+              <Text style={styles.badgeText}>{badge.earned ? '★' : '○'} {badge.label}</Text>
+            </View>
+          ))}
+        </View>
+      </Surface>
 
       <View style={styles.sectionHeading}>
         <View>
@@ -155,7 +191,13 @@ export function TodayScreen({ onLog }: { onLog: (category: Category) => void }) 
           <StatusBadge tone="neutral">只顯示確認後資料</StatusBadge>
         </View>
         <View style={styles.eventList}>
-          {data.events.slice(0, 5).map((event) => (
+          {data.events.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>第一筆紀錄會從這裡開始</Text>
+              <Text style={styles.emptyBody}>先記一杯水或現在的心情，不需要補齊整天。</Text>
+              <ActionButton label="記錄第一杯水" kind="secondary" onPress={() => onLog('water')} />
+            </View>
+          ) : data.events.slice(0, 5).map((event) => (
             <View key={event.id} style={styles.eventRow}>
               <View style={styles.eventDot} />
               <View style={styles.eventCopy}>
@@ -184,12 +226,30 @@ const styles = StyleSheet.create({
   subtitle: { color: Brand.muted, fontSize: 15, lineHeight: 23, fontWeight: '700' },
   heroGrid: { gap: 18, flexDirection: 'column-reverse' },
   heroGridDesktop: { flexDirection: 'row', alignItems: 'stretch' },
-  hydrationCard: { flex: 1.05, flexDirection: 'row', justifyContent: 'space-between', gap: 16, overflow: 'hidden', backgroundColor: Brand.green, borderRadius: 8, boxShadow: '7px 7px 0 #242424' },
+  hydrationCard: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, overflow: 'hidden', backgroundColor: Brand.green, borderRadius: 8, boxShadow: '7px 7px 0 #242424' },
+  hydrationCardDesktop: { flex: 1.05 },
   hydrationCardMobile: { flexDirection: 'column', alignItems: 'center' },
   hydrationCopy: { flex: 1, gap: 13, justifyContent: 'center', minWidth: 160 },
   cardTitle: { color: Brand.ink, fontSize: 27, lineHeight: 31, fontWeight: '900', letterSpacing: -0.8 },
   cardBody: { color: Brand.ink, fontSize: 14, lineHeight: 21, fontWeight: '700' },
-  actionCard: { flex: 0.95, gap: 13, backgroundColor: Brand.sun, borderRadius: 8, boxShadow: '7px 7px 0 #F45D4C' },
+  adjustedGoalText: { color: Brand.greenDark, fontSize: 12, lineHeight: 18, fontWeight: '900' },
+  consistencyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  consistencyText: { color: Brand.ink, fontSize: 12, lineHeight: 17, fontWeight: '900' },
+  consistencyDivider: { color: Brand.ink, fontSize: 12, fontWeight: '900' },
+  actionCard: { gap: 13, backgroundColor: Brand.sun, borderRadius: 8, boxShadow: '7px 7px 0 #F45D4C' },
+  actionCardDesktop: { flex: 0.95 },
+  energyCard: { gap: 16, backgroundColor: Brand.mint, borderRadius: 8, borderTopWidth: 9, borderTopColor: Brand.water, boxShadow: '6px 6px 0 #242424' },
+  energyCardDesktop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  energyMain: { flex: 1, gap: 6 },
+  energyTitle: { color: Brand.ink, fontSize: 20, lineHeight: 26, fontWeight: '900', letterSpacing: -0.5 },
+  energyBody: { color: Brand.ink, fontSize: 13, lineHeight: 19, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  energyTrack: { height: 13, overflow: 'hidden', borderWidth: 1.5, borderColor: Brand.ink, borderRadius: 7, backgroundColor: Brand.white },
+  energyFill: { height: '100%', minWidth: 8, backgroundColor: Brand.water, borderRightWidth: 1.5, borderRightColor: Brand.ink },
+  badgeList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  badge: { borderWidth: 1.5, borderColor: Brand.ink, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
+  badgeEarned: { backgroundColor: Brand.sun },
+  badgeLocked: { backgroundColor: Brand.paper },
+  badgeText: { color: Brand.ink, fontSize: 11, fontWeight: '900' },
   actionIndex: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   actionIndexText: { color: Brand.coral, fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] },
   actionIndexLabel: { color: Brand.ink, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
@@ -203,6 +263,7 @@ const styles = StyleSheet.create({
   respondedBox: { gap: 3, padding: 13, borderRadius: 7, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.mint },
   respondedTitle: { color: Brand.ink, fontSize: 14, lineHeight: 20, fontWeight: '900' },
   respondedText: { color: Brand.muted, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  reducedActionText: { color: Brand.greenDark, fontSize: 12, lineHeight: 18, fontWeight: '900' },
   sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' },
   sectionHeadingCompact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   sectionTitle: { color: Brand.ink, fontSize: 25, lineHeight: 29, fontWeight: '900', marginTop: 4, letterSpacing: -0.7 },
@@ -220,6 +281,9 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.78, transform: [{ translateX: 2 }, { translateY: 2 }] },
   recentCard: { gap: 16, backgroundColor: Brand.white, borderRadius: 8 },
   eventList: { gap: 0 },
+  emptyState: { gap: 10, paddingVertical: 8 },
+  emptyTitle: { color: Brand.ink, fontSize: 16, fontWeight: '900' },
+  emptyBody: { color: Brand.muted, fontSize: 13, lineHeight: 19, fontWeight: '600' },
   eventRow: { flexDirection: 'row', alignItems: 'center', minHeight: 58, borderTopWidth: 1.5, borderTopColor: Brand.ink, gap: 11 },
   eventDot: { width: 10, height: 10, borderRadius: 2, borderWidth: 1, borderColor: Brand.ink, backgroundColor: Brand.water },
   eventCopy: { flex: 1 },

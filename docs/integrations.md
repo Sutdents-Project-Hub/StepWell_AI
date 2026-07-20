@@ -19,13 +19,13 @@ StepWell 後端以 OpenAI-compatible chat completions 格式介接量界智算�
 - 統計數字由 PostgreSQL 資料與程式產生；AI 只收到白名單 facts。
 - 建議 action 由規則引擎選定，AI 只能潤飾 title／body，不能診斷、開藥或替換 action id。
 - 所有模型回應再經本地 schema 驗證；文字潤飾若含醫療詞或新增原 action 沒有的數字會直接丟棄，provider 原始錯誤不回傳前端。
-- 圖片 confidence 低於 0.6、provider 主動要求重拍或外部呼叫失敗時，畫面維持人工確認；只有量界結果經使用者確認才標成 `image-confirmed`，manual fallback 一律保存為 `manual`。
+- 圖片 confidence 低於 0.6、provider 主動要求重拍或外部呼叫失敗時，畫面維持人工確認，並停用儲存直到使用者重新拍攝、調整比例或明確改用手動數值；只有量界結果經使用者確認才標成 `image-confirmed`，manual fallback 一律保存為 `manual`。
 
 ## 裝置能力
 
 - 相機／相簿：只在主動操作時要求權限；拒絕仍可手動輸入。
 - 圖片：App 先縮小與壓縮；原圖不持久保存。
-- 本機通知：使用者選「10 分鐘後提醒」時在 native 裝置排程；若落在安靜時段會延到結束時間。Web 保存選擇但不假裝已建立系統通知。
+- 本機通知：使用者選「10 分鐘後提醒」時在 native 裝置排程；若落在固定課表或安靜時段，會延到可提醒的時間。Web 保存選擇但不假裝已建立系統通知。沒有背景感測器、HealthKit／Health Connect／Google Fit 或遠端推播。
 - AsyncStorage：保存目前匿名 installation id，以及離線刪除失敗時的待刪除匿名 id 清單；不保存事件、圖片或 AI key。
 
 ## 故障契約

@@ -36,7 +36,7 @@ flowchart LR
 
 ## PostgreSQL
 
-關聯表包含 `profiles`、`wellness_events`、`recommendations`、`recommendation_responses`。所有使用者資料以匿名 `user_id` 關聯並設 cascade delete；匿名 id 不是 authentication，正式公開前仍需 token subject。事件時間另有索引供七日查詢。migration 位於 `backend/migrations/`，以 PostgreSQL advisory lock 防止同時啟動時重複套用。
+關聯表包含 `profiles`、`wellness_events`、`recommendations`、`recommendation_responses` 與 `daily_goal_adjustments`。所有使用者資料以匿名 `user_id` 關聯並設 cascade delete；匿名 id 不是 authentication，正式公開前仍需 token subject。事件時間另有索引供七日查詢。migration 位於 `backend/migrations/`，以 PostgreSQL advisory lock 防止同時啟動時重複套用。
 
 不用在本階段加入 Redis、queue、object storage 或 Kubernetes：目前流量與同步工作不需要，會增加故障點。原始圖片不保存，因此也不需要圖片 bucket。
 

@@ -5,6 +5,7 @@ import { ZodError } from "zod";
 import { config } from "./config";
 import { buildInsights } from "./domain/insights";
 import { chooseRecommendation } from "./domain/recommendation";
+import { buildRewards } from "./domain/rewards";
 import {
   eventInputSchema,
   imageAnalysisInputSchema,
@@ -18,8 +19,10 @@ import {
   deleteUser,
   ensureProfile,
   getProfile,
+  listRecentWaterGoalAdjustments,
   insertEvent,
   listRecentEvents,
+  listRecommendationResponses,
   resetDemoData,
   saveRecommendation,
   saveRecommendationResponse,
@@ -67,19 +70,24 @@ async function bootstrapData(userId: string) {
   if (config.SEED_DEMO_DATA) await seedDemoEvents(userId);
   const profile = await getProfile(userId);
   const events = await listRecentEvents(userId);
-  const insights = buildInsights(events);
+  const goalAdjustments = await listRecentWaterGoalAdjustments(userId);
+  const insights = buildInsights(events, profile.waterGoalMl, new Date(), goalAdjustments);
   const recommendation = await polishRecommendation(
     chooseRecommendation(userId, profile, insights),
     profile,
     insights,
   );
-  const status = await saveRecommendation(recommendation);
+  const savedRecommendation = await saveRecommendation(recommendation);
+  const rewardEvents = await listRecentEvents(userId, 370);
+  const responses = await listRecommendationResponses(userId);
+  const rewards = buildRewards(rewardEvents, responses, insights);
 
   return {
     profile,
     events: events.slice(-12).reverse(),
     insights,
-    recommendation: { ...recommendation, status },
+    rewards,
+    recommendation: savedRecommendation,
     meta: {
       aiConfigured: Boolean(config.AI_API_KEY && config.AI_MODEL),
       demoMode: config.SEED_DEMO_DATA,

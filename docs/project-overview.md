@@ -11,11 +11,11 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。它整合飲水、飲�
 ## In scope
 
 - Expo Android、iOS、Web 共用前端與響應式操作。
-- 匿名 demo profile、飲水目標、容器容量、安靜時段與語氣。
-- 飲水、飲品、睡眠、心情、久坐五類低摩擦紀錄。
+- 匿名 demo profile、飲水目標、容器容量、固定課表、安靜時段、考試週與語氣。
+- 飲水、飲品、睡眠、心情、久坐五類低摩擦紀錄；對應類型提供安全上下限內的自訂數值，睡眠歸入前一晚。
 - 圖片 AI 的飲品／容器／液面比例、信心值、人工更正與 fallback。
 - Fastify API、PostgreSQL migration、規則引擎與七日統計。
-- 三種建議回應、本機「10 分鐘後」通知與忽略後降壓語氣。
+- 三種建議回應、本機「10 分鐘後」通知的課表／安靜時段避讓、當日補水目標調整與不扣點的個人能量回饋。
 - Docker Compose、Coolify health check、persistent volume 與部署文件。
 - AI 失效、API 離線與 demo reset 的可重複備案。
 
@@ -33,10 +33,10 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。它整合飲水、飲�
 - Docker Compose 能建置並依 `postgres → api → web` health 順序啟動。
 - `GET /api/health` 確認 PostgreSQL 可用，並顯示 AI configured／fallback。
 - 手動飲水紀錄能快速完成，重新整理後仍從 PostgreSQL 讀回。
-- 圖片 endpoint 回傳 schema-valid 結果；低信心或 AI 不可用時要求人工輸入。
+- 圖片 endpoint 回傳 schema-valid 結果；低信心、要求重拍或 AI 不可用時要求使用者明確人工確認後才能寫入。
 - 規則對固定 fixture 選出預期 action，AI 不能替換 action id 或數字。
-- 三種 response 均被保存；native 選稍後可建立本機通知。
-- 七日摘要可由 fixture 重算，樣本不足不創造假關聯。
+- 三種 response 均被保存且同一建議只接受一次；native 選稍後可建立並避開課表／安靜時段的本機通知。
+- 七日摘要可由 fixture 重算，包含飲水達標／連續天數；樣本不足不創造假關聯。
 - 原始圖片不寫資料庫或檔案，server error 不洩漏 secret。
 
 ## 已確認限制

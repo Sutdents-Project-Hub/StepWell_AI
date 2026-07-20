@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { nextReminderDate, reminderDelaySeconds } from './reminder-time';
+import { nextReminderDate, reminderDelaySeconds, type ReminderSchedule } from './reminder-time';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -14,8 +14,7 @@ export async function scheduleLocalReminder(
   title: string,
   body: string,
   minutes: number,
-  quietStart: string,
-  quietEnd: string,
+  schedule: ReminderSchedule,
 ) {
   const permission = await Notifications.getPermissionsAsync();
   const status =
@@ -25,7 +24,7 @@ export async function scheduleLocalReminder(
   if (status !== 'granted') return false;
 
   const now = new Date();
-  const target = nextReminderDate(now, minutes, quietStart, quietEnd);
+  const target = nextReminderDate(now, minutes, schedule);
   await Notifications.scheduleNotificationAsync({
     content: { title, body, data: { source: 'stepwell-reminder' } },
     trigger: {

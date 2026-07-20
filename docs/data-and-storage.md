@@ -6,10 +6,11 @@ migration 位於 `backend/migrations/`。API container 每次啟動先以資料�
 
 | Table | 主要欄位 | 用途 |
 |---|---|---|
-| `profiles` | `user_id`、display name、飲水目標、容器容量、安靜時段、語氣 | 每個匿名 installation 的偏好 |
+| `profiles` | `user_id`、display name、飲水目標、容器容量、固定課表、安靜時段、考試週、語氣 | 每個匿名 installation 的偏好 |
 | `wellness_events` | `id`、`user_id`、`category`、`value`、`metadata`、`source`、`occurred_at` | 飲水、飲品、睡眠、心情與久坐事件 |
 | `recommendations` | `id`、`user_id`、`action_id`、title、body、reason、duration、reduced label、provider、status | 每日規則建議與可選 AI 潤飾結果 |
-| `recommendation_responses` | recommendation、user、response、`remind_at`、`created_at` | 現在完成、稍後或降低目標的歷次回應 |
+| `recommendation_responses` | recommendation、user、response、`remind_at`、`created_at` | 每項建議的單次完成、稍後或降低目標回應；推薦列鎖避免重複寫入 |
+| `daily_goal_adjustments` | user、日期、調整後飲水目標 | 僅在補水建議選擇降低目標時保存當日可追溯目標 |
 | `schema_migrations` | migration name、applied time | 防止重複套用 migration |
 
 `user_id` 不是姓名或信箱；資料以 foreign key 與 cascade delete 隔離。事件有 `(user_id, occurred_at)` index，七日摘要不需要整表掃描。`metadata` 只保存確認後的飲品種類、甜度、液面比例、AI confidence／fallback 等結構化欄位。
@@ -34,7 +35,11 @@ migration 位於 `backend/migrations/`。API container 每次啟動先以資料�
 
 ## 七日統計
 
-API 查詢使用者最近七天事件，以程式計算飲水、睡眠、心情、久坐與含糖飲品摘要。心情／久坐比較只使用同日配對紀錄，至少 4 天才顯示數值；這是描述性比較，不是因果。AI 只能收到白名單 facts 並潤飾已選定建議，不負責創造數字或醫療判斷。
+API 查詢使用者最近七天事件，以程式計算飲水、睡眠、心情、久坐與含糖飲品摘要、五類紀錄覆蓋率，以及依每日有效飲水目標計算的今日差距、達標天數、目前連續與最佳連續天數。日界線固定使用產品目前服務對象的 `Asia/Taipei`，避免台灣午夜附近的 ISO UTC event 歸到錯誤日期。若使用者在某天選擇降低補水目標，該日期會使用 `daily_goal_adjustments` 中保存的目標；修改 profile 的一般目標不會覆寫已保存日期的完成狀態。未記錄日期不會被當成達標。睡眠在 App 以「昨晚」填寫時會帶有前一晚的事件時間，避免以送出當刻歸類。心情／久坐比較只使用同日配對紀錄，至少 4 天才顯示數值；這是描述性比較，不是因果。AI 只能收到白名單 facts 並潤飾已選定建議，不負責創造數字或醫療判斷。
+
+## 個人能量
+
+能量不是獨立可兌換貨幣，而是由資料即時計算的個人回饋：每次至少 300 ml 的飲水在相隔至少 30 分鐘後才計 5 點，每日最多 4 次；已回應「現在完成」的微行動每日最多計 6 次；達成每日飲水目標加 10 點；單日總分最多 80 點。七日內達成飲水目標 5 天再加 30 點。未使用排行、班級或商家資料，也不會因中斷扣點。
 
 ## Demo seed
 
