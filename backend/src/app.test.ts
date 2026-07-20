@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { publicHttpError, sanitizeLogUrl } from "./app";
+import { buildApp, publicHttpError, sanitizeLogUrl } from "./app";
 
 describe("sanitizeLogUrl", () => {
   it("removes query strings that may contain anonymous identifiers", () => {
@@ -30,5 +30,20 @@ describe("publicHttpError", () => {
 
   it("does not expose unexpected server errors", () => {
     expect(publicHttpError({ statusCode: 500 })).toBeNull();
+  });
+});
+
+describe("API response safety headers", () => {
+  it("prevents API responses from being cached or framed", async () => {
+    const app = await buildApp();
+    try {
+      const response = await app.inject({ method: "GET", url: "/api/not-found" });
+      expect(response.headers["cache-control"]).toBe("no-store");
+      expect(response.headers["x-content-type-options"]).toBe("nosniff");
+      expect(response.headers["x-frame-options"]).toBe("DENY");
+      expect(response.headers["referrer-policy"]).toBe("no-referrer");
+    } finally {
+      await app.close();
+    }
   });
 });

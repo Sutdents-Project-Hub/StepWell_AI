@@ -1,14 +1,6 @@
 # 決賽評分與展示策略
 
-官方資料：[HSH 2026 網站](https://sites.google.com/view/hsh2026/)與[臺北市政府活動計畫 PDF](https://www-ws.gov.taipei/Download.ashx?icon=..pdf&n=6ZmE5Lu2X%2BertuizveewoeeroC5wZGY%3D&u=LzAwMS9VcGxvYWQvMzQyL3JlbGZpbGUvNDUwMTgvOTU3NTQ1NC8wNDJhNzI0Yi0wN2U5LTQ2N2MtOTdlMi01MDdkYjQwYTVlMzYucGRm)。截至 2026-07-16，公開規則列出的決賽比重為問題理解度 10%、創新性 10%、企劃完整度 20%、Azure 概念驗證 25%、簡報表達 35%，決賽日期為 2026-07-26。公開資料未找到 Coolify 可取代 Azure 且同等計分的確認；Coolify 是目前可運行的工程部署方案，不應在簡報中說成已獲主辦方認可的替代方案。
-
-## 決賽前 P0 外部確認
-
-請透過官方 LINE／聯絡窗口留下書面紀錄：
-
-> 公開簡章的決賽「概念驗證」25% 指定 Azure。我們目前以自己的 VPS／Coolify 完成 Web、API、PostgreSQL 與 AI 的端到端驗證；請問決賽是否接受這套架構作為概念驗證並同等計分？若可以，現場需展示哪些證據？若不可以，最低限度必須使用哪一項 Azure 服務？
-
-在收到答覆前，保留 Coolify 完整 demo，同時預留把一個可驗證環節接到主辦方指定雲端的時間；不要自行假定規則已變更。
+本專案決賽部署固定使用自己的 VPS／Coolify：同一公開網域提供 Expo Web 與 `/api`，Fastify 與 PostgreSQL 保持私有，量界智算由後端呼叫。簡報著重可重複驗證的資料流、服務健康狀態、AI fallback 與資料持久化，不把雲端服務名稱當成主角。
 
 ## 得分主張
 
@@ -17,7 +9,7 @@
 | 問題理解 | 學生不是不知道健康，而是紀錄摩擦、建議太大、提醒打擾，導致無法持續 |
 | 創新 | AI 不只聊天：看圖片、整理跨日事實、把目標縮成一小步，且會尊重拒絕／稍後 |
 | 完整度 | App/Web → API → PostgreSQL → AI → 人工確認 → 回應 → 七日摘要完整閉環 |
-| 概念驗證 | 依主辦方書面答覆展示指定雲端；Coolify 另提供公開網址、DB 持久化、AI／fallback、health 與可還原部署證據 |
+| 概念驗證 | Coolify 公開網址、DB 持久化、AI／fallback、health 與可還原部署證據 |
 | 簡報 | 先說使用者改變，再以一條真實資料流作證；服務名稱不是主角 |
 
 ## 競品定位與得獎角度
@@ -83,17 +75,17 @@
 - 決賽前用 5–8 位目標年齡同儕做可用性測試，記錄完成時間、卡點與是否理解 AI／fallback；只報告實際取得的結果。
 - 以 10–20 張團隊可公開或自行拍攝的水杯／飲品圖片建立小型 benchmark，記錄類別、液面誤差、低信心與重拍率；不要用未測數字宣稱準確率。
 
-## 2026-07-16 本機就緒證據
+## 2026-07-19 本機就緒證據
 
-- API：5 個 test files、19 tests 全部通過，TypeScript build 通過，production dependency audit 為 0。
+- API：5 個 test files、20 tests 全部通過，TypeScript build 通過，production dependency audit 為 0。
 - App：lint、typecheck、Web static export 通過；Expo SDK 57 patch 已對齊，Expo Doctor 20／20。
-- Docker：Compose config、API／Web image build、fresh PostgreSQL 啟動與三服務 health 通過。
+- Docker：Compose config、API／Web image build、fresh PostgreSQL 啟動與三服務 health 通過；`SEED_DEMO_DATA=false` 時 demo reset 拒絕且 UI 隱藏控制，`true` 時可重建並展示七日合成資料。
 - 資料：App role 為 `NOSUPERUSER` 且無建庫／建角色權限；API runtime 連線實際使用 App role。舊 schema／volume 升級後原資料仍存在。
 - API smoke：寫讀、重啟持久化、事件上下限與 metadata、malformed JSON 400、跨 user recommendation 404、回應狀態持久化、AI fallback、transaction reset、無 body DELETE 204、CORS 與 spoof-resistant AI rate limit 均通過。
-- 瀏覽器：1280px 與 390px 實際操作快速記錄、回應狀態、趨勢、表單錯誤、資料刪除與新 profile；無 console error、無水平 overflow，底部導覽不再遮住刪除控制。
+- 瀏覽器：1280px 與 390px 實際操作快速記錄、回應狀態、趨勢、表單錯誤、資料刪除與新 profile；無 console error、無水平 overflow，底部導覽不再遮住刪除控制。API 回應不快取，首頁保留更新檢查，帶 hash 的 Expo 靜態檔則使用長期快取。
 - UI 審查：原始碼 anti-pattern detector 為 0 findings；URL detector 因本機未安裝 Puppeteer 未執行，改以 Playwright runtime snapshot、互動與截圖驗證。
 
-上述只代表目前本機 revision。Coolify 正式網址、HTTPS、真實量界模型、原生相機／通知、離機備份還原、同儕測試與正式決賽規則仍屬外部待驗證事項。
+上述只代表目前本機 revision。Coolify 正式網址、HTTPS、真實量界模型、原生相機／通知、離機備份還原與同儕測試仍屬外部待驗證事項。
 
 ## 提交前檢查
 
@@ -104,5 +96,4 @@
 - [ ] 原始圖片、真實 key、DB password、個資未進 Git／簡報截圖。
 - [ ] PostgreSQL 已備份並至少做一次還原演練。
 - [ ] 依正式時間限制連續演練至少五次並計時。
-- [ ] 取得 Azure／Coolify 概念驗證規則的主辦方書面答覆，不偽造或自行推定接受狀態。
 - [ ] 完成並保存同儕可用性測試、圖片 benchmark 與學生原創／AI 協作說明。

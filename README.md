@@ -98,7 +98,7 @@ npm run build-web
 
 1. 將 repository 接到 Coolify，建立 Docker Compose resource，指定根目錄 `docker-compose.yml`。
 2. 只把公開網域綁到 `web` service 的 port `80`；`api` 與 `postgres` 保持私有。
-3. 將根目錄 `.env.example` 的變數加入 Coolify。正式環境設定彼此不同的管理／App DB 強密碼、`CORS_ORIGIN=https://你的網域`、正確的 `TRUST_PROXY_HOPS`，並填入量界智算金鑰與實際模型 ID。
+3. 將根目錄 `.env.example` 的變數加入 Coolify。設定彼此不同的管理／App DB 強密碼、`CORS_ORIGIN=https://你的網域`、正確的 `TRUST_PROXY_HOPS`，並填入量界智算金鑰與實際模型 ID；決賽展示用 `SEED_DEMO_DATA=true`，非 demo 環境應設為 `false`。
 4. 部署後檢查 `https://你的網域/api/health`，再測試建立紀錄與七日摘要。
 5. 為 PostgreSQL volume 設定定期備份並實際演練還原。
 
@@ -110,7 +110,8 @@ npm run build-web
 - 所有 `EXPO_PUBLIC_*` 都會進入公開 bundle，只能放公開 URL。
 - 不提交真實 `.env`、憑證、學生個資、健康紀錄、原始照片、合約或商業文件。
 - 未設定 AI 時，系統會明確使用規則與手動輸入 fallback，不會把假結果冒充即時 AI。
-- 目前採匿名 installation id，適合競賽 demo；正式公開服務前仍需加入真正的身分驗證與未成年人資料治理。
+- `SEED_DEMO_DATA=true` 時才顯示／啟用示範資料重建；設為 `false` 會同時關閉 App 控制與 API endpoint。
+- 目前採匿名 installation id，適合受限的競賽 demo，不可當作公開服務的登入機制；正式公開前仍需加入真正的身分驗證與未成年人資料治理。
 
 ## 文件索引
 

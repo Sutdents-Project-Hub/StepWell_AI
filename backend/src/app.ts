@@ -48,6 +48,20 @@ export function publicHttpError(error: unknown) {
   return { statusCode, code: "invalid_request", message: "輸入內容不完整或格式不正確。" };
 }
 
+const apiSecurityHeaders = {
+  "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+} as const;
+
+function demoModeDisabledError() {
+  return Object.assign(new Error("demo controls are disabled"), {
+    statusCode: 404,
+    code: "demo_mode_disabled",
+  });
+}
+
 async function bootstrapData(userId: string) {
   await ensureProfile(userId);
   if (config.SEED_DEMO_DATA) await seedDemoEvents(userId);
@@ -68,6 +82,7 @@ async function bootstrapData(userId: string) {
     recommendation: { ...recommendation, status },
     meta: {
       aiConfigured: Boolean(config.AI_API_KEY && config.AI_MODEL),
+      demoMode: config.SEED_DEMO_DATA,
       demoSeeded: profile.demoSeeded,
       generatedAt: new Date().toISOString(),
     },
@@ -102,6 +117,15 @@ export async function buildApp() {
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
   });
   await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+
+  app.addHook("onSend", async (request, reply, payload) => {
+    if (request.url.startsWith("/api/")) {
+      for (const [name, value] of Object.entries(apiSecurityHeaders)) {
+        reply.header(name, value);
+      }
+    }
+    return payload;
+  });
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof ZodError) {
@@ -173,6 +197,7 @@ export async function buildApp() {
   });
 
   app.post("/api/demo/reset", async (request) => {
+    if (!config.SEED_DEMO_DATA) throw demoModeDisabledError();
     const body = request.body as { userId?: string };
     const userId = userIdSchema.parse(body.userId);
     await resetDemoData(userId);

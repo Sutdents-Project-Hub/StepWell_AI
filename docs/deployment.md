@@ -37,7 +37,7 @@
 | `EXPO_PUBLIC_API_BASE_URL` | `/api` | Web build-time 公開值 |
 | `CORS_ORIGIN` | `https://stepwell.example.com` | 正式環境不要 `*` |
 | `TRUST_PROXY_HOPS` | 通常 `2` | Coolify proxy + Web Nginx；若拓樸不同需依實際可信代理數調整 |
-| `SEED_DEMO_DATA` | 決賽 `true`；正式可 `false` | 新匿名 user 是否自動取得合成資料 |
+| `SEED_DEMO_DATA` | 決賽 `true`；非 demo `false` | 是否自動建立合成資料；`false` 同時關閉 demo reset API 與 App 控制 |
 | `AI_BASE_URL` | `https://liangjiewis.com/v1` | 可依 provider 文件調整 |
 | `AI_API_KEY` | 量界智算 key | server-side secret |
 | `AI_MODEL` | 帳號可用文字模型 ID | 不要使用 placeholder |
@@ -47,6 +47,8 @@
 
 `EXPO_PUBLIC_API_BASE_URL` 改變後必須重新 build `web`，只 restart 不會改已產生的 JavaScript bundle。
 Compose 會先把管理角色交給 API entrypoint 執行 migration／授權，隨後在同一容器內把連線改成 App role、清除管理連線值，再啟動 server。密碼以分離的 `DB_*` 變數傳入，可包含 `@`、`:` 等 URL 特殊字元，不需手動 URL encode。不要在 Coolify 額外注入 `DATABASE_URL`，避免覆蓋這個切換流程。
+
+目前資料隔離仍使用匿名 installation id，因此這份部署設定只適用於團隊控制的競賽展示。不要把網址當成可公開註冊、蒐集真實健康資料的服務；在完成正式登入與隱私治理前，非 demo 部署至少要關閉 `SEED_DEMO_DATA` 與 demo reset。
 
 ## 3. 首次部署驗收
 
@@ -101,6 +103,8 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml down
 
 本機 override 公開 Web `8080`、API `3001`、PostgreSQL `5433`；正式 Compose 不公開這些 host ports。
 若 port 已被其他專案占用，可在 `.env` 設 `WEB_HOST_PORT`、`API_HOST_PORT`、`POSTGRES_HOST_PORT`，不需修改 Compose。
+
+2026-07-19 已以隔離的 Docker project 完成兩種本機驗證：`SEED_DEMO_DATA=false` 時三個 service healthy、bootstrap 不建立合成資料且 demo reset 回 `404`；`true` 時三個 service healthy、Web 可寫入飲水資料並立即更新摘要。兩種模式均確認 API `no-store`／基本安全 headers 與首頁 `no-cache` 生效。
 
 ## 尚未自動完成的外部項目
 

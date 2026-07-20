@@ -30,7 +30,7 @@ const navItems: { id: Section; label: string; symbol: string }[] = [
 export function StepWellApp() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { data, loading, error, notice, clearNotice, refresh } = useStepWell();
+  const { data, loading, refreshing, error, notice, clearNotice, refresh } = useStepWell();
   const [section, setSection] = useState<Section>('today');
   const [recordCategory, setRecordCategory] = useState<Category>('water');
   const scrollRef = useRef<ScrollView>(null);
@@ -94,7 +94,13 @@ export function StepWellApp() {
                 <Text style={styles.errorTitle}>目前使用離線示範資料</Text>
                 <Text style={styles.errorText}>{error}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="重新連線" onPress={() => void refresh()} style={styles.retryButton}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="重新連線"
+                accessibilityState={{ disabled: refreshing }}
+                disabled={refreshing}
+                onPress={() => void refresh()}
+                style={styles.retryButton}>
                 <Text style={styles.retryText}>重試</Text>
               </Pressable>
             </View>
@@ -117,7 +123,7 @@ export function StepWellApp() {
               !desktop && { paddingBottom: 200 + insets.bottom },
             ]}
             keyboardShouldPersistTaps="handled"
-            refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refresh()} tintColor={Brand.green} />}>
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={Brand.green} />}>
             {section === 'today' && <TodayScreen onLog={openLog} />}
             {section === 'record' && (
               <RecordScreen key={recordCategory} initialCategory={recordCategory} onDone={() => navigate('today')} />

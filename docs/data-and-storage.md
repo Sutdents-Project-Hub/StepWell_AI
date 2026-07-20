@@ -38,7 +38,7 @@ API 查詢使用者最近七天事件，以程式計算飲水、睡眠、心情�
 
 ## Demo seed
 
-`SEED_DEMO_DATA=true` 時，新匿名 user 第一次 bootstrap 會建立合成 profile 與七日事件。seed 與 `POST /api/demo/reset` 都在資料庫 transaction 內鎖定 profile，避免並行請求建立重複或半套資料。正式公開若不希望自動 seed，設為 `false`。
+`SEED_DEMO_DATA=true` 時，新匿名 user 第一次 bootstrap 會建立合成 profile 與七日事件。seed 與 `POST /api/demo/reset` 都在資料庫 transaction 內鎖定 profile，避免並行請求建立重複或半套資料。設為 `false` 時，API 會拒絕 demo reset，App 也不顯示重建示範資料控制，避免非 demo 環境意外混入合成紀錄。
 
 ## 備份與刪除
 

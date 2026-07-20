@@ -74,6 +74,7 @@ export type BootstrapData = {
   recommendation: Recommendation;
   meta: {
     aiConfigured: boolean;
+    demoMode: boolean;
     demoSeeded: boolean;
     generatedAt: string;
     offline?: boolean;

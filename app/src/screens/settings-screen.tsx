@@ -128,12 +128,14 @@ export function SettingsScreen() {
             </View>
           </Surface>
 
-          <Surface style={styles.demoCard}>
-            <Eyebrow>Demo controls</Eyebrow>
-            <Text style={styles.cardTitle}>決賽示範資料</Text>
-            <Text style={styles.body}>重新建立七日合成紀錄，不會使用真實學生資料。</Text>
-            <ActionButton label="重建示範資料" kind="secondary" disabled={busy} onPress={() => void resetDemo()} />
-          </Surface>
+          {data.meta.demoMode && (
+            <Surface style={styles.demoCard}>
+              <Eyebrow>Demo controls</Eyebrow>
+              <Text style={styles.cardTitle}>決賽示範資料</Text>
+              <Text style={styles.body}>重新建立七日合成紀錄，不會使用真實學生資料。</Text>
+              <ActionButton label="重建示範資料" kind="secondary" disabled={busy} onPress={() => void resetDemo()} />
+            </Surface>
+          )}
 
           <Surface style={styles.dangerCard}>
             <Eyebrow>Data control</Eyebrow>

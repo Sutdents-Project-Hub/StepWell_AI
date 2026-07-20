@@ -24,6 +24,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('連線逾時，請檢查網路後再試。');
+    }
+    if (error instanceof TypeError) {
+      throw new Error('目前無法連線到服務，請稍後再試。');
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }

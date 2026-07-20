@@ -94,6 +94,7 @@ function newUserId() {
 type ContextValue = {
   data: BootstrapData | null;
   loading: boolean;
+  refreshing: boolean;
   busy: boolean;
   error: string | null;
   notice: string | null;
@@ -118,6 +119,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [data, setData] = useState<BootstrapData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -149,6 +151,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!userId) return;
+    setRefreshing(true);
     setError(null);
     try {
       setData(await api.bootstrap(userId));
@@ -157,6 +160,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
       setError(caught instanceof Error ? caught.message : '目前使用離線示範資料。');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [userId]);
 
@@ -317,6 +321,7 @@ export function StepWellProvider({ children }: { children: React.ReactNode }) {
   const value: ContextValue = {
     data,
     loading,
+    refreshing,
     busy,
     error,
     notice,

@@ -18,7 +18,7 @@
 - Zod、404、413、429 等 client error 保留正確 HTTP 狀態；500 envelope 不包含 stack、provider 原文、userId 或 secret，server log 只記安全錯誤名稱／代碼並清除 query 與匿名 id path。
 - 建議回應在 transaction 中驗證 recommendation 確實屬於自報 userId，避免跨匿名 id 修改；推薦 id 使用 userId 雜湊片段，不含原始 id。
 - 刪除 user 時以 foreign key cascade 清除所有結構化資料。
-- 正式 Web 透過 Nginx／Coolify HTTPS，API 和 DB 不直接綁公開網域。
+- 正式 Web 透過 Nginx／Coolify HTTPS，API 和 DB 不直接綁公開網域；API 回應一律 `no-store`，並帶 `nosniff`、禁止嵌入與不傳遞 referrer 的安全 headers。
 - `TRUST_PROXY_HOPS` 依代理層數限制可信任的 `X-Forwarded-For`；Nginx 保留代理鏈，避免任意 header 輕易繞過 AI rate limit。正式 `CORS_ORIGIN=*` 會讓 API 拒絕啟動。
 
 ## Secret 管理

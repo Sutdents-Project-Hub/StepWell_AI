@@ -76,6 +76,7 @@ export function createFallbackData(userId: string): BootstrapData {
     },
     meta: {
       aiConfigured: false,
+      demoMode: true,
       demoSeeded: true,
       generatedAt: now.toISOString(),
       offline: true,
