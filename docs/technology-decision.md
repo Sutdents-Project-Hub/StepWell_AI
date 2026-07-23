@@ -1,6 +1,6 @@
 # 技術決策：Flutter 或 React Native
 
-> 決策：Expo SDK 57／React Native + Expo Router，Android、iOS、Web 共用 TypeScript；後端採 Fastify + PostgreSQL，整套以 Docker Compose 部署到 Coolify。
+> 決策：Expo SDK 57／React Native + Expo Router，Android、iOS、Web 共用 TypeScript；後端採 Fastify + PostgreSQL。本機以 Docker Compose 整合驗證，Coolify production 以 Web／API Dockerfile Applications 與受管 PostgreSQL 分別部署。
 
 ## 評估前提
 
@@ -24,7 +24,7 @@
 2. Expo Router 支援 universal routing，Web 能輸出 static `dist/`，直接放進 Nginx image。
 3. 相機、圖片處理、AsyncStorage、通知與觸覺回饋已有 Expo 相容套件。
 4. StepWell 不需要 Next.js 的 SSR／SEO，拆兩套前端只會增加決賽風險。
-5. 改用 PostgreSQL／Coolify 不影響前端選擇；Expo 只需把 API URL 指向同一網域 `/api`。
+5. 改用 PostgreSQL／Coolify 不影響前端選擇；本機 Compose 可使用同網域 `/api`，production bundle 則以公開 HTTPS API URL 呼叫獨立 API Resource。
 
 Flutter 不是能力不足。如果團隊一開始已非常熟 Dart，Flutter 也能完成 app-centric Web。但現在切換會重寫所有畫面、資料層與裝置能力，沒有產品收益。
 
@@ -36,7 +36,7 @@ Flutter 不是能力不足。如果團隊一開始已非常熟 Dart，Flutter �
 - PostgreSQL：profile、event、recommendation、response 有明確關聯、索引與 cascade delete；比無必要的 NoSQL 更容易查詢與備份。
 - Zod：所有外部輸入與 AI JSON 進入 domain 前二次驗證。
 - 量界智算：以相容 API 接入，可由環境切換模型；規則 fallback 避免 provider 成為單點失敗。
-- Nginx：提供 Expo 靜態檔並用同網域 reverse proxy `/api`。
+- Nginx：提供 Expo 靜態檔；本機 Compose 的 `/api` reverse proxy 只作整合驗證，production 不依賴 Compose service name。
 
 ## 固定版本與規則
 
@@ -44,7 +44,7 @@ Flutter 不是能力不足。如果團隊一開始已非常熟 Dart，Flutter �
 - API：Node.js 22、Fastify、TypeScript、Zod、Vitest。
 - DB：PostgreSQL 17 Alpine。
 - Package manager：App／API 皆使用 npm 與 lockfile。
-- Deployment：Docker Compose；Coolify 只公開 `web:80`。
+- Deployment：Docker Compose 僅供本機；Coolify 使用獨立的 `app/Dockerfile` Web Application、`backend/Dockerfile` API Application 與受管 PostgreSQL Resource。
 - 秘密只在 API／Coolify，不進 App bundle。
 
 ## 何時才重評估

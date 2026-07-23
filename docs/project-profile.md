@@ -11,7 +11,7 @@
 - Stage：`competition`
 - Product type：`hybrid`
 - Bootstrap mode：`executable`
-- Deployment target：own VPS／Coolify Docker Compose
+- Deployment target：own VPS／Coolify Dockerfile Applications + managed PostgreSQL；根目錄 Compose 僅供本機整合驗證
 - Deployment status：local deployment verified；production credentials pending
 
 ## 結構與技術決策
@@ -25,7 +25,7 @@
 - `app`：Expo SDK 57／React Native／Expo Router，npm；品質指令為 lint、typecheck、build-web。
 - `api`：Fastify／Node.js 22／TypeScript／Zod，npm；品質指令為 test、build、check。
 - `postgres`：PostgreSQL 17；migration 位於 `backend/migrations/`。
-- `web`：Nginx 提供 Expo static export，並把 `/api` reverse proxy 到 Fastify。
+- `web`：Nginx 提供 Expo static export；production bundle 以公開 HTTPS API URL 呼叫獨立的 Fastify Resource，本機 Compose 才保留 `/api` reverse proxy。
 - `ai`：量界智算 OpenAI-compatible API；所有模型與秘密由 server environment 設定。
 
 ## 功能領域

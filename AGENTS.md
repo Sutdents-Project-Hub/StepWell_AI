@@ -24,7 +24,7 @@
 - `backend/`：Fastify／Node.js 22／TypeScript／Zod，負責 API、規則引擎、量界智算與 PostgreSQL 存取。
 - 專案結構採公司慣例的固定 component roots：`app/` 與 `backend/`。兩者的 `package.json` 直接位於 component root，不得再建立 project-name 或 framework-name wrapper。
 - Expo、Fastify、Node.js 22 與 npm 是已實作選型；除非另行核准遷移，不為了套用公司新專案基線而更換 framework、runtime 或 package manager。
-- 部署：使用根目錄 Docker Compose 部署到使用者自己的 VPS／Coolify；Web 公開，API 與 PostgreSQL 維持內部服務。
+- 部署：根目錄 Docker Compose 只供本機整合驗證；正式 Coolify production 使用 `app/Dockerfile` 的 Web Application、`backend/Dockerfile` 的 API Application 與受管 PostgreSQL Database 三個獨立 Resources。Web 與 API 各自使用正式 HTTPS 網域，資料庫維持 private network。
 - 資料庫：PostgreSQL 17；schema 由 `backend/migrations/` 管理。
 - AI：量界智算 OpenAI-compatible API；模型 ID 由環境變數提供，不寫死、不把金鑰放入 App。
 - 系統是生活習慣輔助工具，不提供診斷、治療、疾病預測或專業醫療替代。
@@ -70,7 +70,8 @@
 ## 部署與交接
 
 - 外部正式部署需要使用者的 VPS／Coolify／DNS 權限與量界智算實際金鑰／模型 ID；未取得時只完成可部署產物與本機驗證。
-- 部署以 `docs/deployment.md` 為準。只把網域綁到 `web:80`，不公開 PostgreSQL port；正式 `CORS_ORIGIN` 不使用 `*`。
+- 部署以 `docs/deployment.md` 為準。Web `:80` 與 API `:3000` 各自使用正式 HTTPS 網域，PostgreSQL 不公開；API 的正式 `CORS_ORIGIN` 不使用 `*`。
+- `docker-compose.yml`／`docker-compose.local.yml` 不得作為 Coolify production entrypoint。每個獨立 Resource 都必須記錄 component base directory、Dockerfile、port、healthcheck、公開／私有路由、build／runtime variables、backup 與 rollback；production Compose 只有明確核准的例外才能使用。
 - 每次正式部署後檢查 `/api/health`、核心資料寫讀、AI fallback、備份與回滾方式。
 
 ## 完成回報

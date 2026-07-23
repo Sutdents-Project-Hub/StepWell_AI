@@ -16,7 +16,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。它整合飲水、飲�
 - 圖片 AI 的飲品／容器／液面比例、信心值、人工更正與 fallback。
 - Fastify API、PostgreSQL migration、規則引擎與七日統計。
 - 三種建議回應、本機「10 分鐘後」通知的課表／安靜時段避讓、當日補水目標調整與不扣點的個人能量回饋。
-- Docker Compose、Coolify health check、persistent volume 與部署文件。
+- 本機 Docker Compose、Coolify 獨立 Resource health check、受管 PostgreSQL backup 與部署文件。
 - AI 失效、API 離線與 demo reset 的可重複備案。
 
 ## Out of scope
@@ -30,7 +30,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。它整合飲水、飲�
 ## 可觀察驗收
 
 - App lint、typecheck、Web build 成功；API test 與 TypeScript build 成功。
-- Docker Compose 能建置並依 `postgres → api → web` health 順序啟動。
+- 本機 Docker Compose 能建置並依 `postgres → api → web` health 順序啟動；正式 Coolify 將 PostgreSQL、API、Web 分別作為獨立 Resources 驗證 health。
 - `GET /api/health` 確認 PostgreSQL 可用，並顯示 AI configured／fallback。
 - 手動飲水紀錄能快速完成，重新整理後仍從 PostgreSQL 讀回。
 - 圖片 endpoint 回傳 schema-valid 結果；低信心、要求重拍或 AI 不可用時要求使用者明確人工確認後才能寫入。

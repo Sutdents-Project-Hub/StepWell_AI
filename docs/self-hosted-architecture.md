@@ -2,37 +2,37 @@
 
 ## 目標
 
-在自己的 VPS 以 Coolify 管理一套可重複部署的 StepWell：同一個公開 HTTPS 網域同時提供 Web 與 `/api`，PostgreSQL 和 Fastify 只存在內部 Docker network，量界智算金鑰只在後端。
+在自己的 VPS 以 Coolify 管理一套可重複部署的 StepWell：Web 與 API 各自為 Dockerfile Application，PostgreSQL 是受管私有 Resource，量界智算金鑰只在後端。根目錄 Compose 僅用於本機三容器整合驗證，不能作為 Coolify production entrypoint。
 
 `app/` 與 `backend/` 分別是 Expo 與 Fastify 的固定 component root。兩者 manifest 直接位於 component 根目錄，不增加 project-name、framework-name 或其他分類包層。
 
 ```mermaid
 flowchart LR
-    U["iOS／Android／Web 使用者"] -->|"HTTPS"| W["Nginx + Expo Web\n公開 service: web:80"]
+    U["iOS／Android／Web 使用者"] -->|"HTTPS"| W["Nginx + Expo Web\nCoolify Web Resource: :80"]
     W -->|"靜態檔"| U
-    W -->|"/api reverse proxy"| A["Fastify API\n內部 service: api:3000"]
+    U -->|"HTTPS /api"| A["Fastify API\nCoolify API Resource: :3000"]
     A -->|"參數化 SQL"| P["PostgreSQL 17\n私有 volume"]
     A -->|"OpenAI-compatible HTTPS\n圖片不落地"| L["量界智算"]
     A -->|"timeout／schema 失敗"| F["規則與手動 fallback"]
-    M["Expo App"] -->|"https://domain/api"| W
+    M["Expo App"] -->|"https://api.<your-domain>/api"| A
 ```
 
-## Docker services
+## Coolify Resources 與本機 Compose
 
 | Service | Image／來源 | 公開性 | 持久資料 | 健康檢查 |
 |---|---|---|---|---|
-| `web` | `app/Dockerfile`，Expo static export + Nginx | 唯一綁網域，port 80 | 無 | `GET /` |
-| `api` | `backend/Dockerfile`，Node.js 22 | 僅 Compose network | 無 | `GET /api/health`，包含 DB 狀態 |
-| `postgres` | `postgres:17-alpine` | 不綁公開網域／port | `stepwell-postgres` volume | `pg_isready` |
+| `stepwell-ai-web` | `app/Dockerfile`，Expo static export + Nginx | 獨立 HTTPS 網域，port 80 | 無 | `GET /` |
+| `stepwell-ai-api` | `backend/Dockerfile`，Node.js 22 | 獨立 HTTPS API 網域，port 3000 | 無 | `GET /api/health`，包含 DB 狀態 |
+| `stepwell-ai-postgres` | Coolify PostgreSQL 17 Database | 不綁公開網域／port | Coolify managed volume／backup | Coolify database readiness |
 
-`api` 等待資料庫 healthy。entrypoint 先以 `POSTGRES_USER` 管理角色執行 migration、建立／更新 `APP_DB_USER` 並授與既有／未來資料表所需 CRUD 權限，接著清除管理連線設定並以 App role 啟動 Fastify；`web` 等待 API healthy。若量界智算未設定，API health 仍可為 healthy，但會清楚回報 `fallback`。
+API 連受管資料庫後，entrypoint 先以 `POSTGRES_USER` 管理角色執行 migration、建立／更新 `APP_DB_USER` 並授與既有／未來資料表所需 CRUD 權限，接著清除管理連線設定並以 App role 啟動 Fastify。Web build 時把公開 API URL 編入 bundle；若量界智算未設定，API health 仍可為 healthy，但會清楚回報 `fallback`。本機 Compose 仍可把 `/api` proxy 到 `api:3000`，但該 service name 不存在於 production。
 
-## 為何採單一網域
+## 為何 production 採獨立 Resources
 
-- Web 用相對路徑 `/api`，沒有跨網域 cookie／CORS 與環境漂移。
-- Coolify 只需替 `web` 設定 TLS 和網域。
-- Fastify 與 PostgreSQL 不直接暴露到 Internet，縮小攻擊面。
-- 行動 App 也能使用同一個 `https://domain/api`，不需第二個 API 網域。
+- Web、API、資料庫可各自建置、health check、回滾與調整資源，不會把本機 Compose 拓樸耦合成正式服務。
+- PostgreSQL 永遠不公開；API 的公開 HTTPS URL 是 Web 與原生 App 的明確、非秘密呼叫端點，API 以精確 CORS origin 限制 Web。
+- Web build variable 與 API runtime secret 分離；前端 bundle 不可取得資料庫或 AI credentials。
+- 本機 Compose 保留相同 Dockerfile 供整合測試，但其 `api`／`postgres` service names 與 volumes 不可被當作 production contract。
 
 ## PostgreSQL
 
@@ -54,7 +54,7 @@ API 對外部回應再做 Zod 驗證，不直接信任模型 JSON。圖片不寫
 
 ## Coolify 對應
 
-Coolify 可直接從 repository 的 Docker Compose 建置 application；服務 health check 會影響部署是否成功。PostgreSQL 資料使用 persistent volume，正式環境另需 Coolify／VPS 層定期備份。
+在同一個 Coolify project／environment 建立 PostgreSQL Database `stepwell-ai-postgres`、API Dockerfile Application `stepwell-ai-api`（Base Directory `/backend`、Dockerfile `/Dockerfile`、port 3000、`/api/health`）及 Web Dockerfile Application `stepwell-ai-web`（Base Directory `/app`、Dockerfile `/Dockerfile`、port 80、`/`）。Web 使用 build variable `EXPO_PUBLIC_API_BASE_URL=https://<api-domain>/api`；API 的 `CORS_ORIGIN` 設 Web origin，資料庫使用 internal connection values。根目錄 Compose 不上傳或選作 Coolify Application。
 
 參考：[Coolify Applications](https://www.coolify.io/docs/resources/applications/index)、[Coolify Health Checks](https://coolify.io/docs/knowledge-base/health-checks)、[Coolify Destinations](https://coolify.io/docs/knowledge-base/destinations/index)。
 

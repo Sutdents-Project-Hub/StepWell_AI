@@ -229,7 +229,7 @@ MVP 由 App 依使用者固定課表與安靜時段計算本機通知時間。�
 - 週摘要與正向進度。
 - `/api/health`、安全錯誤與 server log 能顯示服務狀態，且不記個資。
 - AI、健康與資料使用限制揭露。
-- Coolify／Docker Compose 可重複部署、health check 與 PostgreSQL persistent volume。
+- 本機 Docker Compose 可重複整合驗證；Coolify 的 Web、API Dockerfile Resources 與受管 PostgreSQL 可各自部署、health check、備份與回滾。
 
 ### P1：核心穩定後加分
 
@@ -274,7 +274,7 @@ MVP 由 App 依使用者固定課表與安靜時段計算本機通知時間。�
 - Fastify health、event、AI endpoint 可由 App 與 Web 呼叫。
 - PostgreSQL 能查到去識別資料，重新整理後資料不消失。
 - 量界智算實際模型 ID 與一次真實請求可展示；不可用時明確展示 fallback。
-- Coolify 可展示 `db`、`api`、`web` health 與部署 revision。
+- Coolify 可展示 PostgreSQL、API、Web 三個獨立 Resources 的 health 與部署 revision。
 - repository 不包含秘密、真實健康資料或不可提交文件。
 
 ### 12.3 展示可靠性

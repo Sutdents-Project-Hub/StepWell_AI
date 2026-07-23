@@ -4,7 +4,7 @@
 
 StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒內記錄飲水、飲品、久坐、睡眠與心情；系統整理最近七天資料，只提出一個現在做得到的小行動，並提供「現在完成、10 分鐘後提醒、今天降低目標」三種選擇。
 
-本 repository 已包含可運行的 App／Web、API、資料庫 migration、AI fallback、Docker Compose 與 Coolify 部署設定。系統是生活習慣輔助工具，不提供診斷、治療或疾病預測。
+本 repository 已包含可運行的 App／Web、API、資料庫 migration、AI fallback、本機 Docker Compose 與 Coolify Dockerfile Resource 部署設定。系統是生活習慣輔助工具，不提供診斷、治療或疾病預測。
 
 ## 命名對照
 
@@ -15,7 +15,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 | 本機 Docker Compose project | `stepwell_ai` |
 | Coolify services | `stepwell-ai-web`、`stepwell-ai-api`、`stepwell-ai-postgres` |
 
-主要 `docker-compose.yml` 明確設定 `name: stepwell_ai`；Compose services 使用 `web`、`api`、`postgres` 且不設定 `container_name`。
+根目錄 `docker-compose.yml` 明確設定 `name: stepwell_ai`，只供本機整合驗證；services 使用 `web`、`api`、`postgres` 且不設定 `container_name`。正式 Coolify production 使用三個獨立 Resources：`stepwell-ai-web`（`app/Dockerfile`）、`stepwell-ai-api`（`backend/Dockerfile`）與 `stepwell-ai-postgres`（受管 PostgreSQL）。
 
 ## 已完成的核心流程
 
@@ -34,9 +34,9 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 | `app/` | Expo SDK 57、React Native、Expo Router、TypeScript | 同一程式輸出 iOS、Android 與 Web；Web 由 Nginx 提供 |
 | `backend/` | Fastify、Node.js 22、TypeScript、Zod、Vitest | REST API、規則建議、AI 編排與資料存取 |
 | `postgres` | PostgreSQL 17 | 結構化使用者偏好、事件、建議與回應 |
-| `web` | Expo static export + Nginx | 靜態網站與 `/api` reverse proxy |
+| `web` | Expo static export + Nginx | 靜態網站；`/api` reverse proxy 僅供本機 Compose 整合驗證 |
 | AI | 量界智算 OpenAI-compatible API | 影像結構化分析與支持性文案；模型 ID 由帳號設定 |
-| 部署 | Docker Compose + Coolify | VPS 上的建置、健康檢查、HTTPS、環境變數與備份 |
+| 部署 | 本機 Compose + Coolify Dockerfile Resources | VPS 上每個元件各自建置、健康檢查、HTTPS、環境變數與備份 |
 
 完整資料流見 [自架架構](docs/self-hosted-architecture.md)，框架比較見 [技術決策](docs/technology-decision.md)。
 
@@ -96,11 +96,11 @@ npm run build-web
 
 ## Coolify 部署
 
-1. 將 repository 接到 Coolify，建立 Docker Compose resource，指定根目錄 `docker-compose.yml`。
-2. 只把公開網域綁到 `web` service 的 port `80`；`api` 與 `postgres` 保持私有。
-3. 將根目錄 `.env.example` 的變數加入 Coolify。設定彼此不同的管理／App DB 強密碼、`CORS_ORIGIN=https://你的網域`、正確的 `TRUST_PROXY_HOPS`，並填入量界智算金鑰與實際模型 ID；決賽展示用 `SEED_DEMO_DATA=true`，非 demo 環境應設為 `false`。
-4. 部署後檢查 `https://你的網域/api/health`，再測試建立紀錄與七日摘要。
-5. 為 PostgreSQL volume 設定定期備份並實際演練還原。
+1. 在同一個 Coolify project／environment 建立受管 PostgreSQL 17 Database `stepwell-ai-postgres`；不公開 port，先設定備份與還原演練。
+2. 建立 Dockerfile Application `stepwell-ai-api`：Base Directory=`/backend`、Dockerfile Location=`/Dockerfile`、port=`3000`、healthcheck=`/api/health`。API 使用 Database Resource 的 internal connection values、runtime secrets 與 `CORS_ORIGIN=https://<web-domain>`；`TRUST_PROXY_HOPS` 以實際 Coolify proxy 層數為準，通常是 `1`。
+3. 建立 Dockerfile Application `stepwell-ai-web`：Base Directory=`/app`、Dockerfile Location=`/Dockerfile`、port=`80`、healthcheck=`/`。Web build variable `EXPO_PUBLIC_API_BASE_URL=https://<api-domain>/api` 是公開值；不得把 API key、資料庫密碼或 internal hostname 放進 bundle。
+4. 先部署 API 並驗證 `https://<api-domain>/api/health`，再部署 Web；測試核心資料流程、七日摘要、CORS 與原生 App 對公開 API 的存取。
+5. `docker-compose.yml` 與 `docker-compose.local.yml` 只供本機驗證，絕不新增為 Coolify production Compose Resource。
 
 完整步驟、更新與回滾見 [部署手冊](docs/deployment.md)。
 
@@ -132,4 +132,4 @@ npm run build-web
 
 ## 目前部署狀態
 
-本機 Docker Compose 已可建置與啟動；尚未代替使用者登入 VPS、Coolify、DNS 或量界智算帳號，也未建立正式網域與正式秘密。部署時只需補上 VPS／Coolify 的實際環境變數與網域。
+本機 Docker Compose 已可建置與啟動；它只驗證本機三容器拓樸。尚未代替使用者登入 VPS、Coolify、DNS 或量界智算帳號，也未建立三個獨立 Resources、正式網域與正式秘密。

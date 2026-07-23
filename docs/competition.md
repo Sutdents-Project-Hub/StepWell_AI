@@ -1,6 +1,6 @@
 # 決賽評分與展示策略
 
-本專案決賽部署固定使用自己的 VPS／Coolify：同一公開網域提供 Expo Web 與 `/api`，Fastify 與 PostgreSQL 保持私有，量界智算由後端呼叫。簡報著重可重複驗證的資料流、服務健康狀態、AI fallback 與資料持久化，不把雲端服務名稱當成主角。
+本專案決賽部署固定使用自己的 VPS／Coolify：根目錄 Docker Compose 只供本機整合驗證；正式環境將 Expo Web、Fastify API 分別建立為 Dockerfile Application，PostgreSQL 為受管 private Resource。Web 與 API 各自使用 HTTPS 網域，量界智算由後端呼叫。簡報著重可重複驗證的資料流、服務健康狀態、AI fallback 與資料持久化，不把雲端服務名稱當成主角。
 
 ## 得分主張
 
@@ -51,9 +51,9 @@
 
 ### 4:05–4:50：真實技術證據
 
-用一張架構圖串起：Expo Web/App → Nginx `/api` → Fastify → PostgreSQL／量界智算。只展示必要證據：
+用一張架構圖串起：Expo Web/App → 公開 HTTPS API → Fastify → PostgreSQL／量界智算；本機 Compose 的 Nginx `/api` proxy 僅用於整合驗證。只展示必要證據：
 
-- Coolify 三個 services healthy。
+- Coolify 三個獨立 Resources healthy。
 - `/api/health` 顯示 DB connected 與 AI configured／fallback。
 - PostgreSQL 中同一匿名 user 的 confirmed event。
 - 量界智算真實回應，或在無額度時展示可驗證的 fallback 契約。
@@ -90,7 +90,7 @@
 ## 提交前檢查
 
 - [ ] App lint、typecheck、Web build、API test／build 全部通過。
-- [ ] Coolify `postgres`、`api`、`web` 均 healthy，HTTPS 無 mixed content。
+- [ ] Coolify PostgreSQL、API、Web Resources 均 healthy，HTTPS 無 mixed content。
 - [ ] 重新整理後紀錄仍存在，七日數字與 seed 一致。
 - [ ] 量界智算模型 ID／額度已用正式帳號 smoke test；失敗備案已演練。
 - [ ] 原始圖片、真實 key、DB password、個資未進 Git／簡報截圖。

@@ -19,10 +19,11 @@ npm run build-web
 
 `EXPO_PUBLIC_API_BASE_URL` 是公開 API base URL，不能放金鑰、token 或密碼：
 
-- Docker／Coolify Web：`/api`
+- 本機 Docker Compose Web：`/api`（由本機 Nginx proxy 到 `api:3000`）
+- Coolify Web Dockerfile Resource：`https://api.<your-domain>/api`（build-time 公開值；Web 與 API 使用同一個 registrable domain 的 HTTPS 子網域）
 - Expo Web 開發：`http://localhost:3000/api`
 - Expo Go 真機：`http://<電腦區網 IP>:3000/api`
-- 已部署 App：`https://<正式網域>/api`
+- 已部署 App：`https://api.<your-domain>/api`
 
 此值在 Web build 時寫入 bundle，修改後需要重新 build／deploy。
 
