@@ -12,7 +12,7 @@
 - Product type：`hybrid`
 - Bootstrap mode：`executable`
 - Deployment target：own VPS／Coolify Dockerfile Applications + managed PostgreSQL；根目錄 Compose 僅供本機整合驗證
-- Deployment status：local deployment verified；production credentials pending
+- Deployment status：2026-07-25 已在指定 Coolify environment 建立私有 PostgreSQL 17、API 與 Web 三個 Resources 並觸發 `main` branch 部署，Web 已通過 healthcheck；待 DNS／TLS、API 最終狀態、核心資料流程與備份還原驗收
 
 ## 結構與技術決策
 
@@ -44,12 +44,12 @@
 - 不提供診斷、治療、精準營養或醫療替代。
 - AI 結果需顯示信心／fallback 並由使用者確認。
 - 競賽只使用合成或可公開測試資料，不保存原始照片。
-- 匿名 installation id 不等於正式 authentication。
+- Email／密碼帳號使用 Argon2id hash 與可撤銷 server session；尚未包含信箱驗證、忘記密碼與未成年人治理。
 - 真實 `.env`、AI key、DB password、個資、健康紀錄與商業文件不得提交。
 
-## 正式部署仍需的外部值
+## 正式部署仍需的外部值與驗收
 
-- VPS 與 Coolify 權限、repository 來源與正式網域／DNS。
-- PostgreSQL 強密碼。
-- 量界智算 API key、實際文字模型 ID、實際視覺模型 ID。
-- 是否維持 `SEED_DEMO_DATA=true` 的決賽 demo 決策。
+- `stepwell-ai-web.beioverworked.com` 與 `stepwell-ai-api.beioverworked.com` 的 DNS／TLS 驗證。
+- 量界智算 API key；目前 API 已設定 `gpt-4o-mini` 為文字與視覺模型，但 key 依需求未填。
+- Coolify PostgreSQL 的異機／object storage 備份與還原演練。
+- 是否維持 `SEED_DEMO_DATA=true` 的決賽 demo 決策（目前正式 Resource 設為 `false`）。

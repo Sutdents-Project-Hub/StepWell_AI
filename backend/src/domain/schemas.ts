@@ -1,13 +1,18 @@
 import { z } from "zod";
 
-export const userIdSchema = z
+const emailSchema = z.string().trim().toLowerCase().email("請輸入有效的電子信箱").max(254);
+const passwordSchema = z
   .string()
-  .min(8)
-  .max(80)
-  .regex(/^[a-zA-Z0-9_-]+$/, "userId 格式不正確");
+  .min(10, "密碼至少需要 10 個字元")
+  .max(128, "密碼最多 128 個字元")
+  .refine((value) => /[a-zA-Z]/.test(value) && /\d/.test(value), "密碼須同時包含英文字母與數字");
+
+export const authCredentialsSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+});
 
 const eventBase = {
-  userId: userIdSchema,
   source: z.enum(["manual", "image-confirmed"]).default("manual"),
   occurredAt: z.string().datetime().optional(),
 };
@@ -59,7 +64,6 @@ export const eventInputSchema = z.discriminatedUnion("category", [
 ]);
 
 export const profileInputSchema = z.object({
-  userId: userIdSchema,
   displayName: z.string().trim().min(1).max(30).optional(),
   waterGoalMl: z.number().int().min(500).max(5000).optional(),
   bottleCapacityMl: z.number().int().min(100).max(3000).optional(),
@@ -73,7 +77,6 @@ export const profileInputSchema = z.object({
 });
 
 export const imageAnalysisInputSchema = z.object({
-  userId: userIdSchema,
   imageDataUrl: z
     .string()
     .max(4_000_000)
@@ -83,7 +86,6 @@ export const imageAnalysisInputSchema = z.object({
 
 export const recommendationResponseSchema = z
   .object({
-    userId: userIdSchema,
     recommendationId: z.string().min(8).max(160),
     response: z.enum(["done-now", "remind-later", "reduce-goal", "dismissed"]),
     remindAfterMinutes: z.number().int().min(5).max(240).optional(),

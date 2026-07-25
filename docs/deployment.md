@@ -21,8 +21,8 @@
 
 1. 在 Coolify 建立 Project `stepwell-ai` 與實際使用的 Environment。
 2. 建立受管 PostgreSQL 17 Database `stepwell-ai-postgres`；不設定 public port 或 domain，先啟用備份並取得 internal connection values。
-3. 建立 Dockerfile Application `stepwell-ai-api`：repository branch 使用實際正式 branch；Base Directory=`/backend`、Dockerfile Location=`/Dockerfile`、port=`3000`、healthcheck=`/api/health`。API 只使用 Database Resource 的 internal connection values。
-4. 建立 Dockerfile Application `stepwell-ai-web`：同一 repository；Base Directory=`/app`、Dockerfile Location=`/Dockerfile`、port=`80`、healthcheck=`/`。Web 與 API 各自設定 HTTPS domain，例如 `https://stepwell.<your-domain>` 與 `https://api.stepwell.<your-domain>`；兩者應使用同一 registrable domain，讓跨 origin 的 CORS credentials 可安全驗證。
+3. 建立 Dockerfile Application `stepwell-ai-api`：repository branch 使用實際正式 branch；Base Directory=`/backend`、Dockerfile Location=`/Dockerfile`、port=`3000`。目前映像本身以 Node.js 執行 `/api/health` 的 Dockerfile healthcheck；若 runtime 未提供 `curl` 或 `wget`，不要重複設定 Coolify HTTP custom healthcheck。API 只使用 Database Resource 的 internal connection values。
+4. 建立 Dockerfile Application `stepwell-ai-web`：同一 repository；Base Directory=`/app`、Dockerfile Location=`/Dockerfile`、port=`80`、healthcheck=`GET localhost:80/`。Web 與 API 各自設定 HTTPS domain，例如 `https://stepwell.<your-domain>` 與 `https://api.stepwell.<your-domain>`；兩者應使用同一 registrable domain，讓 Web 的 HttpOnly session cookie 維持 same-site。
 5. 先部署 API 並驗證 health，再用 Web build variable 指向 API 公開 URL 後部署 Web。PostgreSQL 永遠不公開到 Internet。
 
 ## 2. 設定環境變數
@@ -31,26 +31,27 @@
 
 | 變數 | 正式值 | 注意事項 |
 |---|---|---|
-| `POSTGRES_DB` | Coolify Database Resource 的實際 database name | 建立後不要任意更名 |
-| `POSTGRES_USER` | Coolify Database Resource 的管理角色 | migration／授權管理角色；不要寫回 repository |
-| `POSTGRES_PASSWORD` | Coolify Database Resource 的管理密碼 | 管理角色 secret，不提交 repository |
+| `NODE_ENV`、`HOST`、`PORT` | `production`、`0.0.0.0`、`3000` | API Resource runtime values |
+| `DB_HOST`、`DB_PORT`、`DB_NAME` | Coolify Database Resource 的 internal host、`5432`、實際 database name | 不要使用公開 port 或 `DATABASE_URL` |
+| `DB_USER`、`DB_PASSWORD` | Coolify Database Resource 的管理角色與密碼 | migration／授權管理角色；密碼是 server-side secret，不提交 repository |
 | `APP_DB_USER` | `stepwell_app` | Fastify runtime 最小權限角色 |
 | `APP_DB_PASSWORD` | 長隨機密碼 B | 必須與管理密碼不同且至少 16 字元 |
 | `EXPO_PUBLIC_API_BASE_URL` | `https://api.stepwell.<your-domain>/api` | 只給 Web Resource 的 build-time 公開值；改變後必須重建 Web |
 | `CORS_ORIGIN` | `https://stepwell.<your-domain>` | 只給 API Resource 的 runtime value；正式環境不要 `*` |
 | `TRUST_PROXY_HOPS` | 通常 `1` | 獨立 API Resource 前通常只有 Coolify proxy；若拓樸不同需依實際可信代理數調整 |
-| `SEED_DEMO_DATA` | 決賽 `true`；非 demo `false` | 是否自動建立合成資料；`false` 同時關閉 demo reset API 與 App 控制 |
+| `SEED_DEMO_DATA` | 決賽 `true`；非 demo `false` | 是否開啟登入後手動重建合成資料；`false` 同時關閉 demo reset API 與 App 控制 |
+| `AUTH_SESSION_TTL_HOURS` | `168` | 可撤銷帳號 session 的有效時數；Web 用 HttpOnly cookie、原生 App 用安全儲存 token |
 | `AI_BASE_URL` | `https://liangjiewis.com/v1` | 可依 provider 文件調整 |
 | `AI_API_KEY` | 量界智算 key | server-side secret |
-| `AI_MODEL` | 帳號可用文字模型 ID | 不要使用 placeholder |
-| `AI_VISION_MODEL` | 帳號可用視覺模型 ID | 必須真的支持圖片輸入 |
+| `AI_MODEL` | `gpt-4o-mini` | 已依本次部署設定；實際 provider 是否可用仍須以帳號驗證 |
+| `AI_VISION_MODEL` | `gpt-4o-mini` | 已依本次部署設定；必須確認 provider 帳號真的支持圖片輸入 |
 | `AI_TIMEOUT_MS` | `20000` | 避免請求永久卡住 |
 | `AI_MAX_REQUESTS_PER_MINUTE` | `12` | 控制濫用與成本 |
 
-`EXPO_PUBLIC_API_BASE_URL` 只設在 Web Resource 的 build variables，改變後必須重新 build Web，不能只 restart。其餘表格值屬 API Resource runtime variables；`POSTGRES_PASSWORD`、`APP_DB_PASSWORD`、`AI_API_KEY` 必須標記為 secret，不能放進 Web 或 Compose build arg。
+`EXPO_PUBLIC_API_BASE_URL` 只設在 Web Resource 的 build variables，改變後必須重新 build Web，不能只 restart。其餘表格值屬 API Resource runtime variables；`DB_PASSWORD`、`APP_DB_PASSWORD`、`AI_API_KEY` 必須標記為 secret，不能放進 Web 或 Compose build arg。
 API container 會先以管理角色執行 migration／授權，隨後在同一容器內把連線改成 App role、清除管理連線值，再啟動 server。密碼以分離的 `DB_*` 變數傳入，可包含 `@`、`:` 等 URL 特殊字元，不需手動 URL encode。不要在 Coolify 額外注入 `DATABASE_URL`，避免覆蓋這個切換流程。
 
-目前資料隔離仍使用匿名 installation id，因此這份部署設定只適用於團隊控制的競賽展示。不要把網址當成可公開註冊、蒐集真實健康資料的服務；在完成正式登入與隱私治理前，非 demo 部署至少要關閉 `SEED_DEMO_DATA` 與 demo reset。
+資料 API 現在依登入 session 隔離帳戶，不能由 client 指定 `userId`。不過帳號功能尚未有信箱驗證、忘記密碼、家長同意或正式保存政策；公開蒐集未成年人健康資料前仍需完成這些治理。非 demo 部署至少要關閉 `SEED_DEMO_DATA` 與 demo reset。
 
 ## 3. 首次部署驗收
 
@@ -65,7 +66,7 @@ API container 會先以管理角色執行 migration／授權，隨後在同一�
 7. App／Expo Go 使用 `https://api.stepwell.<your-domain>/api` 能讀取同一資料流。
 8. 瀏覽器開發工具沒有 mixed-content、CORS 或 5xx 錯誤。
 9. 以資料庫管理角色查 `pg_roles`，確認 `APP_DB_USER` 為 `NOSUPERUSER`、不可建庫／建角色；API 寫讀仍成功。
-10. 以不同 `userId` 回應別人的 recommendation 應為 404；無 body 的 DELETE 應為 204。
+10. 未登入 `POST /api/bootstrap` 應為 401；A 帳戶的 session 不可讀寫或刪除 B 帳戶資料；登出或刪帳後舊 session 應為 401。
 
 健康檢查不應依賴量界智算成功，否則外部 AI 短暫異常會讓 Coolify 無限重啟可用的 API。
 
@@ -99,15 +100,20 @@ cp .env.example .env
 docker compose -f docker-compose.yml -f docker-compose.local.yml config --quiet
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
 curl http://localhost:8080/api/health
-curl "http://localhost:8080/api/bootstrap?userId=demo_student_001"
+curl -c /tmp/stepwell-cookie -H 'content-type: application/json' \
+  -d '{"email":"demo@example.com","password":"Stepwell2026"}' \
+  http://localhost:8080/api/auth/register
+curl -X POST -b /tmp/stepwell-cookie http://localhost:8080/api/bootstrap
 docker compose -f docker-compose.yml -f docker-compose.local.yml down
 ```
 
 本機 override 公開 Web `8080`、API `3001`、PostgreSQL `5433`；production 不使用 Compose host ports。
-若 port 已被其他專案占用，可在 `.env` 設 `WEB_HOST_PORT`、`API_HOST_PORT`、`POSTGRES_HOST_PORT`，不需修改 Compose。
+若 port 已被其他專案占用，可在 `.env` 設 `WEB_HOST_PORT`、`API_HOST_PORT`、`POSTGRES_HOST_PORT`，不需修改 Compose。若改動 `WEB_HOST_PORT`，`CORS_ORIGIN` 也必須精確改為相同的 `http://localhost:<web-port>`，再重啟 API；這是 cookie 寫入請求的必要來源檢查，不能為了本機方便改成 `*`。
 
-2026-07-19 已以隔離的 Docker project 完成兩種本機驗證：`SEED_DEMO_DATA=false` 時三個 service healthy、bootstrap 不建立合成資料且 demo reset 回 `404`；`true` 時三個 service healthy、Web 可寫入飲水資料並立即更新摘要。兩種模式均確認 API `no-store`／基本安全 headers 與首頁 `no-cache` 生效。
+2026-07-25 已以最新登入 revision 驗證本機 Docker 三個 service healthy：兩個合成帳戶均可註冊；A 寫入的紀錄可由 A 的第二個 session 重新讀取，B 的摘要不包含該紀錄；刪除 A 後其舊 session 回 `401`。驗證用帳戶與 session 已在測試後刪除。
 
-## 尚未自動完成的外部項目
+## 2026-07-25 Coolify 執行紀錄與尚未完成的外部項目
 
-repository 無法代替使用者決定或提供 VPS IP、Coolify 登入、Git 來源、正式網域、DNS、量界智算密鑰與模型 ID。這些真值只填在 Coolify，不要回寫 Git。
+- 已在指定 project／production environment 使用 `Sutdents Project` GitHub App source 的 `StepWell_AI:main` 建立 `stepwell-ai-postgres`、`stepwell-ai-api`、`stepwell-ai-web`；資料庫為私有 PostgreSQL 17，API／Web deployment 已觸發，Web 已通過 Coolify healthcheck。
+- 已配置 API domain `https://stepwell-ai-api.beioverworked.com`、Web domain `https://stepwell-ai-web.beioverworked.com`、精確 CORS origin、`gpt-4o-mini` 模型與 Web build API URL；`AI_API_KEY` 依需求未填。
+- DNS／TLS、API 最終部署狀態、核心帳戶／資料流程、AI fallback、異機備份與還原仍須由正式環境驗收。Coolify 只會取得 Git repository 的已推送 revision；本機未提交變更不會自動進入這次部署。

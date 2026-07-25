@@ -26,7 +26,7 @@ StepWell 後端以 OpenAI-compatible chat completions 格式介接量界智算�
 - 相機／相簿：只在主動操作時要求權限；拒絕仍可手動輸入。
 - 圖片：App 先縮小與壓縮；原圖不持久保存。
 - 本機通知：使用者選「10 分鐘後提醒」時在 native 裝置排程；若落在固定課表或安靜時段，會延到可提醒的時間。Web 保存選擇但不假裝已建立系統通知。沒有背景感測器、HealthKit／Health Connect／Google Fit 或遠端推播。
-- AsyncStorage：保存目前匿名 installation id，以及離線刪除失敗時的待刪除匿名 id 清單；不保存事件、圖片或 AI key。
+- `expo-secure-store`：原生 App 只保存不透明登入 session token；Web 使用 server 管理的 HttpOnly cookie。健康事件、profile、圖片與 AI key 都不保存在裝置。
 
 ## 故障契約
 
@@ -34,8 +34,8 @@ StepWell 後端以 OpenAI-compatible chat completions 格式介接量界智算�
 |---|---|---|
 | 量界圖片 | timeout／429／schema error 後不保存結果 | 可手動輸入與確認 |
 | 量界文案 | 保留規則 action 與固定支持性模板 | 核心建議仍可完成 |
-| PostgreSQL | API 回傳安全錯誤，不顯示假同步 | App 切到明確標示的本機 demo |
-| 網路 | timeout 後停止等待 | 離線提示與目前畫面 fallback |
+| PostgreSQL | API 回傳安全錯誤，不顯示假同步 | 顯示無法讀取雲端資料；健康紀錄不會暫存到裝置 |
+| 網路 | timeout 後停止等待 | 顯示尚未儲存，恢復連線後由使用者重新送出 |
 | 通知權限 | 不建立通知 | App 內仍保存回應狀態 |
 
 ## 不得發生

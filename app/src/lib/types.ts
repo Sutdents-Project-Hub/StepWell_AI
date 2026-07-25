@@ -1,7 +1,6 @@
 export type Category = 'water' | 'drink' | 'sleep' | 'mood' | 'activity';
 
 export type Profile = {
-  userId: string;
   displayName: string;
   waterGoalMl: number;
   bottleCapacityMl: number;
@@ -17,7 +16,6 @@ export type Profile = {
 
 export type WellnessEvent = {
   id: string;
-  userId: string;
   category: Category;
   value: number;
   metadata: Record<string, unknown>;
@@ -71,7 +69,6 @@ export type RewardSummary = {
 
 export type Recommendation = {
   id: string;
-  userId: string;
   actionId: string;
   title: string;
   body: string;

@@ -74,10 +74,10 @@ export function chooseRecommendation(
   }
 
   const date = zonedDateKey(now).replaceAll("-", "");
-  const anonymousKey = createHash("sha256").update(userId).digest("hex").slice(0, 16);
+  const userKey = createHash("sha256").update(userId).digest("hex").slice(0, 16);
   return {
     ...action,
-    id: `rec_${date}_${anonymousKey}`,
+    id: `rec_${date}_${userKey}`,
     userId,
     provider: "rule",
     createdAt: now.toISOString(),

@@ -6,7 +6,9 @@ migration 位於 `backend/migrations/`。API container 每次啟動先以資料�
 
 | Table | 主要欄位 | 用途 |
 |---|---|---|
-| `profiles` | `user_id`、display name、飲水目標、容器容量、固定課表、安靜時段、考試週、語氣 | 每個匿名 installation 的偏好 |
+| `accounts` | server 產生的 id、正規化 Email、Argon2id password hash、建立／更新時間 | 登入身分；不保存明文密碼 |
+| `auth_sessions` | 帳戶、session token 的 SHA-256 hash、有效期限、撤銷／最後使用時間 | 可撤銷的登入工作階段；不保存原始 token |
+| `profiles` | `user_id`、display name、飲水目標、容器容量、固定課表、安靜時段、考試週、語氣 | 每個已登入帳戶的偏好 |
 | `wellness_events` | `id`、`user_id`、`category`、`value`、`metadata`、`source`、`occurred_at` | 飲水、飲品、睡眠、心情與久坐事件 |
 | `recommendations` | `id`、`user_id`、`action_id`、title、body、reason、duration、reduced label、provider、status | 每日規則建議與可選 AI 潤飾結果 |
 | `recommendation_responses` | recommendation、user、response、`remind_at`、`created_at` | 每項建議的單次完成、稍後或降低目標回應；推薦列鎖避免重複寫入 |
@@ -18,7 +20,7 @@ migration 位於 `backend/migrations/`。API container 每次啟動先以資料�
 ## 事件共同欄位
 
 - `id`：server 產生 UUID。
-- `user_id`：App 產生的匿名 installation id。
+- `user_id`：server 建立帳戶時產生的 UUID；API 一律由 session subject 取得，不接受 client 指定。
 - `category`：`water`、`drink`、`sleep`、`mood`、`activity`。
 - `value`：依 category 套用不同整數上下限；單位由 category 決定，不另存任意字串。
 - `source`：`manual`、`image-confirmed`、`demo-seed`。
@@ -43,11 +45,12 @@ API 查詢使用者最近七天事件，以程式計算飲水、睡眠、心情�
 
 ## Demo seed
 
-`SEED_DEMO_DATA=true` 時，新匿名 user 第一次 bootstrap 會建立合成 profile 與七日事件。seed 與 `POST /api/demo/reset` 都在資料庫 transaction 內鎖定 profile，避免並行請求建立重複或半套資料。設為 `false` 時，API 會拒絕 demo reset，App 也不顯示重建示範資料控制，避免非 demo 環境意外混入合成紀錄。
+`SEED_DEMO_DATA` 預設為 `false`。只有明確設為 `true` 的競賽 demo 環境，已登入帳戶才能手動呼叫 `POST /api/demo/reset` 建立合成 profile 與七日事件；它在 transaction 內鎖定 profile，避免並行請求建立重複或半套資料。一般帳戶的 bootstrap 不會自動混入合成紀錄。
 
 ## 備份與刪除
 
 - PostgreSQL volume 必須有 VPS 外的加密備份與還原演練。
-- `DELETE /api/users/:userId` 以 cascade 刪除 profile 及相關事件／建議／回應。
-- App 在 server 離線時會立即換發本機 installation id，並把舊 id 放入 AsyncStorage 的待刪除佇列；下次啟動連線時重試 server cascade delete。待刪除佇列只含匿名 id，不含健康事件。
+- `DELETE /api/account` 以 cascade 刪除帳戶、profile、session 與相關事件／建議／回應。
+- App 不保存健康紀錄或待刪除 id；網路離線時不會把尚未寫入 PostgreSQL 的資料誤示為已同步。
+- 本次 migration 對既有匿名 profile 加上 `NOT VALID` 帳戶外鍵，避免未經驗證的「認領」造成資料外洩。舊匿名資料會保留為不可登入的 legacy 資料；正式上線前需先備份並由資料擁有者決定安全清理期限，不能自動移入新帳戶。
 - 正式服務需再定義保存期限、未成年人同意、可攜與稽核流程。

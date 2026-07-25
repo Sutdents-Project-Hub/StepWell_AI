@@ -55,7 +55,7 @@
 
 - Coolify 三個獨立 Resources healthy。
 - `/api/health` 顯示 DB connected 與 AI configured／fallback。
-- PostgreSQL 中同一匿名 user 的 confirmed event。
+- PostgreSQL 中同一 demo 帳戶的 confirmed event。
 - 量界智算真實回應，或在無額度時展示可驗證的 fallback 契約。
 - 重新整理後資料仍存在，證明不是前端假畫面。
 
@@ -66,7 +66,7 @@
 ## Demo 防故障
 
 - Coolify 正式網址與本機 Docker 版本都準備好。
-- 決賽前建立 demo user 與固定合成資料；演練 `POST /api/demo/reset`。
+- 決賽前建立 demo 帳戶與固定合成資料；演練登入後的 `POST /api/demo/reset`。
 - 準備兩張可公開且容易辨識的圖片，以及手動 fallback 流程。
 - 瀏覽器預先開啟首頁、紀錄、洞察與 health；避免現場登入管理平台浪費時間。
 - VPS／AI 外網失效時，用本機 Docker + 本機 demo 完成相同產品故事。
@@ -81,7 +81,7 @@
 - App：lint、typecheck、Web static export 通過；Expo SDK 57 patch 已對齊，Expo Doctor 20／20。
 - Docker：Compose config、API／Web image build、fresh PostgreSQL 啟動與三服務 health 通過；`SEED_DEMO_DATA=false` 時 demo reset 拒絕且 UI 隱藏控制，`true` 時可重建並展示七日合成資料。
 - 資料：App role 為 `NOSUPERUSER` 且無建庫／建角色權限；API runtime 連線實際使用 App role。舊 schema／volume 升級後原資料仍存在。
-- API smoke：寫讀、重啟持久化、事件上下限與 metadata、malformed JSON 400、跨 user recommendation 404、回應狀態持久化、AI fallback、transaction reset、無 body DELETE 204、CORS 與 spoof-resistant AI rate limit 均通過。
+- API smoke：2026-07-19 匿名 revision 已驗證寫讀、重啟持久化、事件上下限與 metadata、malformed JSON 400、AI fallback、transaction reset、CORS 與 spoof-resistant AI rate limit。2026-07-25 以最新 Docker API + PostgreSQL 實測：未登入 bootstrap 為 401、兩個帳戶可註冊、A 寫入後可由第二個 session 讀回、B 看不到 A 的資料，且刪帳後 A 的舊 session 回 401；測試帳戶與 session 已清除。
 - 瀏覽器：1280px 與 390px 實際操作快速記錄、回應狀態、趨勢、表單錯誤、資料刪除與新 profile；無 console error、無水平 overflow，底部導覽不再遮住刪除控制。API 回應不快取，首頁保留更新檢查，帶 hash 的 Expo 靜態檔則使用長期快取。
 - UI 審查：原始碼 anti-pattern detector 為 0 findings；URL detector 因本機未安裝 Puppeteer 未執行，改以 Playwright runtime snapshot、互動與截圖驗證。
 

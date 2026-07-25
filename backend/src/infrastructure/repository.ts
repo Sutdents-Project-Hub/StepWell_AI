@@ -99,18 +99,6 @@ function mapRecommendation(row: RecommendationRow): SavedRecommendation {
   };
 }
 
-export async function ensureProfile(userId: string): Promise<Profile> {
-  const result = await query<ProfileRow>(
-    `INSERT INTO profiles (user_id)
-     VALUES ($1)
-     ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
-     RETURNING user_id, display_name, water_goal_ml, bottle_capacity_ml,
-       quiet_start, quiet_end, class_days, class_start, class_end, focus_mode, tone, demo_seeded`,
-    [userId],
-  );
-  return mapProfile(result.rows[0]);
-}
-
 export async function getProfile(userId: string): Promise<Profile> {
   const result = await query<ProfileRow>(
     `SELECT user_id, display_name, water_goal_ml, bottle_capacity_ml,
@@ -118,14 +106,17 @@ export async function getProfile(userId: string): Promise<Profile> {
      FROM profiles WHERE user_id = $1`,
     [userId],
   );
-  if (!result.rows[0]) return ensureProfile(userId);
+  if (!result.rows[0]) {
+    const error = new Error("profile not found");
+    Object.assign(error, { statusCode: 404, code: "profile_not_found" });
+    throw error;
+  }
   return mapProfile(result.rows[0]);
 }
 
 export async function updateProfile(
   input: Partial<Omit<Profile, "userId" | "demoSeeded">> & { userId: string },
 ): Promise<Profile> {
-  await ensureProfile(input.userId);
   const current = await getProfile(input.userId);
   const result = await query<ProfileRow>(
     `UPDATE profiles SET
@@ -212,7 +203,6 @@ export async function insertEvent(input: {
   source: WellnessEvent["source"];
   occurredAt?: string;
 }): Promise<WellnessEvent> {
-  await ensureProfile(input.userId);
   const result = await query<EventRow>(
     `INSERT INTO wellness_events
        (id, user_id, category, value, metadata, source, occurred_at)
@@ -456,8 +446,4 @@ export async function resetDemoData(userId: string) {
   } finally {
     client.release();
   }
-}
-
-export async function deleteUser(userId: string) {
-  await query("DELETE FROM profiles WHERE user_id = $1", [userId]);
 }

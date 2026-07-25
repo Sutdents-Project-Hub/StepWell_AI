@@ -13,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Brand, MaxContentWidth } from '@/constants/theme';
 import { useStepWell } from '@/context/stepwell-context';
 import type { Category } from '@/lib/types';
+import { AuthScreen } from '@/screens/auth-screen';
 import { InsightsScreen } from '@/screens/insights-screen';
 import { RecordScreen } from '@/screens/record-screen';
 import { SettingsScreen } from '@/screens/settings-screen';
@@ -30,7 +31,7 @@ const navItems: { id: Section; label: string; symbol: string }[] = [
 export function StepWellApp() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { data, loading, refreshing, error, notice, clearNotice, refresh } = useStepWell();
+  const { account, data, loading, refreshing, error, notice, clearNotice, refresh } = useStepWell();
   const [section, setSection] = useState<Section>('today');
   const [recordCategory, setRecordCategory] = useState<Category>('water');
   const scrollRef = useRef<ScrollView>(null);
@@ -52,6 +53,21 @@ export function StepWellApp() {
         <BrandMark large />
         <ActivityIndicator color={Brand.green} size="large" />
         <Text style={styles.loadingText}>正在整理今天的一小步…</Text>
+      </View>
+    );
+  }
+
+  if (!account) return <AuthScreen />;
+
+  if (!data) {
+    return (
+      <View style={styles.loadingPage}>
+        <BrandMark large />
+        <Text accessibilityRole="header" style={styles.loadingText}>正在連線到你的資料…</Text>
+        <Text style={styles.connectionText}>{error ?? '請確認網路與伺服器是否可用。'}</Text>
+        <Pressable accessibilityRole="button" onPress={() => void refresh()} style={styles.retryButton}>
+          <Text style={styles.retryText}>重新連線</Text>
+        </Pressable>
       </View>
     );
   }
@@ -91,7 +107,7 @@ export function StepWellApp() {
           {error && (
             <View accessibilityRole="alert" style={styles.errorBanner}>
               <View style={styles.errorCopy}>
-                <Text style={styles.errorTitle}>目前使用離線示範資料</Text>
+                <Text style={styles.errorTitle}>無法讀取雲端資料</Text>
                 <Text style={styles.errorText}>{error}</Text>
               </View>
               <Pressable
@@ -207,6 +223,7 @@ const styles = StyleSheet.create({
   shell: { flex: 1, flexDirection: 'row', backgroundColor: 'transparent' },
   loadingPage: { flex: 1, backgroundColor: Brand.paper, alignItems: 'center', justifyContent: 'center', gap: 18 },
   loadingText: { color: Brand.muted, fontSize: 14, fontWeight: '800' },
+  connectionText: { color: Brand.muted, fontSize: 13, fontWeight: '700', textAlign: 'center', maxWidth: 290 },
   sidebar: { width: 240, paddingHorizontal: 20, paddingVertical: 24, backgroundColor: Brand.white, borderRightWidth: 2, borderRightColor: Brand.line },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   brandSymbol: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center', boxShadow: '3px 3px 0 #08A6AD' },

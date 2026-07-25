@@ -23,8 +23,9 @@ const envSchema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   SEED_DEMO_DATA: z
     .enum(["true", "false"])
-    .default("true")
+    .default("false")
     .transform((value) => value === "true"),
+  AUTH_SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(24 * 30).default(24 * 7),
   AI_BASE_URL: z.string().url().default("https://liangjiewis.com/v1"),
   AI_API_KEY: z.string().optional(),
   AI_MODEL: z.string().optional(),

@@ -22,7 +22,7 @@
 
 1. 現有 App、Web 與 API 均能使用 TypeScript，資料契約與除錯方式一致。
 2. Expo Router 支援 universal routing，Web 能輸出 static `dist/`，直接放進 Nginx image。
-3. 相機、圖片處理、AsyncStorage、通知與觸覺回饋已有 Expo 相容套件。
+3. 相機、圖片處理、SecureStore、通知與觸覺回饋都有 Expo 相容套件。
 4. StepWell 不需要 Next.js 的 SSR／SEO，拆兩套前端只會增加決賽風險。
 5. 改用 PostgreSQL／Coolify 不影響前端選擇；本機 Compose 可使用同網域 `/api`，production bundle 則以公開 HTTPS API URL 呼叫獨立 API Resource。
 

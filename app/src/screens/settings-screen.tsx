@@ -14,7 +14,7 @@ import { useStepWell } from '@/context/stepwell-context';
 import type { Profile } from '@/lib/types';
 
 export function SettingsScreen() {
-  const { data, busy, saveProfile, resetDemo, deleteMyData } = useStepWell();
+  const { account, data, busy, saveProfile, resetDemo, deleteMyData, signOut } = useStepWell();
   const { width } = useWindowDimensions();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [displayName, setDisplayName] = useState(data?.profile.displayName ?? '同學');
@@ -74,7 +74,7 @@ export function SettingsScreen() {
                 <Eyebrow>Profile</Eyebrow>
                 <Text style={styles.cardTitle}>基本偏好</Text>
               </View>
-              <StatusBadge tone="neutral">匿名裝置識別</StatusBadge>
+              <StatusBadge tone="green">已登入</StatusBadge>
             </View>
             <LabeledInput label="顯示名稱" value={displayName} onChangeText={setDisplayName} maxLength={30} />
             <LabeledInput
@@ -155,13 +155,20 @@ export function SettingsScreen() {
         </View>
 
         <View style={[styles.sideColumn, desktop && styles.sideColumnDesktop]}>
+          <Surface style={styles.accountCard}>
+            <Eyebrow>Account</Eyebrow>
+            <Text style={styles.cardTitle}>你的雲端帳號</Text>
+            <Text style={styles.accountEmail}>{account?.email}</Text>
+            <Text style={styles.body}>紀錄與偏好會跟著這個帳號同步，不會只留在目前裝置。</Text>
+            <ActionButton label="登出這台裝置" kind="quiet" disabled={busy} onPress={() => void signOut()} />
+          </Surface>
           <Surface style={styles.privacyCard}>
             <View style={styles.privacyMark}><Text style={styles.privacyMarkText}>隱</Text></View>
             <Eyebrow>Privacy by default</Eyebrow>
             <Text style={styles.cardTitle}>照片不進資料庫</Text>
             <Text style={styles.body}>照片只在單次 AI 分析請求中使用；儲存的是你確認後的類別、容量與比例。</Text>
             <View style={styles.ruleList}>
-              {['不要求姓名、學校或精確位置', '量界 API 金鑰只存在後端', '可隨時刪除這個裝置的資料'].map((item) => (
+              {['不要求姓名、學校或精確位置', '量界 API 金鑰只存在後端', '可隨時刪除帳號與所有資料'].map((item) => (
                 <View key={item} style={styles.ruleRow}>
                   <View style={styles.ruleDot} />
                   <Text style={styles.ruleText}>{item}</Text>
@@ -182,7 +189,7 @@ export function SettingsScreen() {
           <Surface style={styles.dangerCard}>
             <Eyebrow>Data control</Eyebrow>
             <Text style={styles.cardTitle}>刪除我的資料</Text>
-            <Text style={styles.body}>會刪除這個匿名識別下的 profile、紀錄與建議回應，並產生新的裝置識別。</Text>
+            <Text style={styles.body}>會永久刪除帳號、profile、紀錄、建議回應與所有登入工作階段。</Text>
             {confirmDelete ? (
               <View style={styles.confirmBox}>
                 <Text accessibilityRole="alert" style={styles.confirmText}>此動作無法復原。確定要刪除嗎？</Text>
@@ -249,6 +256,8 @@ const styles = StyleSheet.create({
   twoFields: { flexDirection: 'row', gap: 12 },
   fieldGrow: { flex: 1 },
   privacyCard: { gap: 12, backgroundColor: Brand.mint, borderRadius: 8, boxShadow: '5px 5px 0 #F45D4C' },
+  accountCard: { gap: 12, backgroundColor: Brand.waterSoft, borderRadius: 8, boxShadow: '5px 5px 0 #08A6AD' },
+  accountEmail: { color: Brand.ink, fontSize: 14, lineHeight: 20, fontWeight: '900' },
   privacyMark: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: Brand.ink, backgroundColor: Brand.green, alignItems: 'center', justifyContent: 'center' },
   privacyMarkText: { color: Brand.ink, fontWeight: '900', fontSize: 17 },
   body: { color: Brand.ink, fontSize: 13, lineHeight: 20, fontWeight: '600' },

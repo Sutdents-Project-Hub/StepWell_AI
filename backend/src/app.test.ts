@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildApp, publicHttpError, sanitizeLogUrl } from "./app";
 
 describe("sanitizeLogUrl", () => {
-  it("removes query strings that may contain anonymous identifiers", () => {
-    expect(sanitizeLogUrl("/api/bootstrap?userId=student_private_123")).toBe("/api/bootstrap");
-  });
-
-  it("replaces identifier path parameters", () => {
-    expect(sanitizeLogUrl("/api/users/student_private_123")).toBe("/api/users/:userId");
+  it("removes query strings from logs", () => {
+    expect(sanitizeLogUrl("/api/bootstrap?unexpected=private")).toBe("/api/bootstrap");
   });
 });
 
@@ -42,6 +38,31 @@ describe("API response safety headers", () => {
       expect(response.headers["x-content-type-options"]).toBe("nosniff");
       expect(response.headers["x-frame-options"]).toBe("DENY");
       expect(response.headers["referrer-policy"]).toBe("no-referrer");
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("authentication boundary", () => {
+  it("rejects data access before a session is established", async () => {
+    const app = await buildApp();
+    try {
+      const response = await app.inject({ method: "POST", url: "/api/bootstrap" });
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual({
+        error: { statusCode: 401, code: "unauthorized", message: "請先登入後再繼續。" },
+      });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("does not allow a cross-site request to force a logout without a session", async () => {
+    const app = await buildApp();
+    try {
+      const response = await app.inject({ method: "POST", url: "/api/auth/logout" });
+      expect(response.statusCode).toBe(401);
     } finally {
       await app.close();
     }

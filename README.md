@@ -19,10 +19,10 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 
 ## 已完成的核心流程
 
-- Android、iOS、Web 共用的響應式介面與匿名裝置識別。
+- Android、iOS、Web 共用的響應式介面，以及 Email／密碼註冊、登入與跨裝置同步。
 - 飲水、飲品、睡眠、心情、久坐快速紀錄；飲水、飲品與久坐可輸入安全範圍內的自訂數值。
 - 相機／相簿圖片壓縮後送至後端，由量界智算相容 API 估算飲品種類、液面比例與信心值；結果必須由使用者確認。
-- PostgreSQL 保存 profile、事件、建議、單次回應與當日飲水目標調整；原始圖片不落地。
+- PostgreSQL 保存帳戶、可撤銷登入工作階段、profile、事件、建議、單次回應與當日飲水目標調整；原始圖片不落地。
 - 規則引擎先選安全且可解釋的微行動，AI 只潤飾文字；AI 無設定或失敗時仍有固定模板可用。
 - 七日飲水趨勢、各類紀錄覆蓋率、達標／連續天數、四項生活摘要、以配對資料計算的描述性比較與非因果聲明。
 - 課表／安靜時段避讓、考試週的輕量任務、可稽核的個人能量與徽章、demo 資料重建與資料刪除。
@@ -49,6 +49,7 @@ StepWell 是給學生與久坐族的 AI 微習慣助手。使用者能在幾秒�
 ```bash
 cp .env.example .env
 # 編輯 .env，至少設定不同的 POSTGRES_PASSWORD、APP_DB_PASSWORD；AI 可先留空測試 fallback
+# 若改用 WEB_HOST_PORT，CORS_ORIGIN 也必須改成相同的 http://localhost:<web-port>。
 docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 ```
 
@@ -97,7 +98,7 @@ npm run build-web
 ## Coolify 部署
 
 1. 在同一個 Coolify project／environment 建立受管 PostgreSQL 17 Database `stepwell-ai-postgres`；不公開 port，先設定備份與還原演練。
-2. 建立 Dockerfile Application `stepwell-ai-api`：Base Directory=`/backend`、Dockerfile Location=`/Dockerfile`、port=`3000`、healthcheck=`/api/health`。API 使用 Database Resource 的 internal connection values、runtime secrets 與 `CORS_ORIGIN=https://<web-domain>`；`TRUST_PROXY_HOPS` 以實際 Coolify proxy 層數為準，通常是 `1`。
+2. 建立 Dockerfile Application `stepwell-ai-api`：Base Directory=`/backend`、Dockerfile Location=`/Dockerfile`、port=`3000`。映像使用 Dockerfile 內建 Node.js `/api/health` healthcheck；若 runtime 沒有 `curl`／`wget`，不要額外設定 Coolify HTTP custom healthcheck。API 使用 Database Resource 的 internal connection values、runtime secrets 與 `CORS_ORIGIN=https://<web-domain>`；`TRUST_PROXY_HOPS` 以實際 Coolify proxy 層數為準，通常是 `1`。
 3. 建立 Dockerfile Application `stepwell-ai-web`：Base Directory=`/app`、Dockerfile Location=`/Dockerfile`、port=`80`、healthcheck=`/`。Web build variable `EXPO_PUBLIC_API_BASE_URL=https://<api-domain>/api` 是公開值；不得把 API key、資料庫密碼或 internal hostname 放進 bundle。
 4. 先部署 API 並驗證 `https://<api-domain>/api/health`，再部署 Web；測試核心資料流程、七日摘要、CORS 與原生 App 對公開 API 的存取。
 5. `docker-compose.yml` 與 `docker-compose.local.yml` 只供本機驗證，絕不新增為 Coolify production Compose Resource。
@@ -111,7 +112,8 @@ npm run build-web
 - 不提交真實 `.env`、憑證、學生個資、健康紀錄、原始照片、合約或商業文件。
 - 未設定 AI 時，系統會明確使用規則與手動輸入 fallback，不會把假結果冒充即時 AI。
 - `SEED_DEMO_DATA=true` 時才顯示／啟用示範資料重建；設為 `false` 會同時關閉 App 控制與 API endpoint。
-- 目前採匿名 installation id，適合受限的競賽 demo，不可當作公開服務的登入機制；正式公開前仍需加入真正的身分驗證與未成年人資料治理。
+- 密碼僅以 Argon2id 雜湊保存在資料庫；Web session 使用 HttpOnly cookie，原生 App 只以系統安全儲存保留不透明 session token，不保存健康紀錄。
+- 帳號 MVP 尚未包含信箱驗證、忘記密碼、家長同意與資料保存政策；正式公開給未成年人前仍需完成治理與法規評估。
 
 ## 文件索引
 
@@ -132,4 +134,4 @@ npm run build-web
 
 ## 目前部署狀態
 
-本機 Docker Compose 已可建置與啟動；它只驗證本機三容器拓樸。尚未代替使用者登入 VPS、Coolify、DNS 或量界智算帳號，也未建立三個獨立 Resources、正式網域與正式秘密。
+本機 Docker Compose 已可建置與啟動；它只驗證本機三容器拓樸。2026-07-25 已在指定 Coolify environment 建立 `stepwell-ai-postgres`（私有 PostgreSQL 17）、`stepwell-ai-api` 與 `stepwell-ai-web` 三個獨立 Resources，並觸發 API／Web 的 `main` branch 部署；Web 已通過 Coolify healthcheck。API 使用 Dockerfile 內建的 Node.js `/api/health` healthcheck；AI key 依部署需求刻意未填，模型預設為 `gpt-4o-mini`。DNS／TLS 傳播、API 最終部署狀態、核心資料流程與備份還原仍須在正式環境逐項驗收。
